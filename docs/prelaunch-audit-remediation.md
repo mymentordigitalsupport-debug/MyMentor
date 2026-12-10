@@ -433,11 +433,11 @@ Authenticated browser testing is blocked because the member QA credentials are s
 
 ### 34. Verify production configuration
 
-The local repository is not linked to a Vercel project. Production variables could not be inspected. Local `.env.local` lacks `CRON_SECRET`; Groq is configured locally.
+Vercel CLI login was confirmed as `mymentordigitalsupport-debug`. Project `my-mentor-s-projects/my-mentor-msmr` owns `www.mymentor.digital`, uses this GitHub repository, and deploys `main` to production. The local repository is not linked; explicit project and scope flags were used for read-only inspection.
 
-The connected Vercel account did not list the MyMentor project, so its production and preview settings remain unverified.
+Production and preview variable names were inspected without revealing values. Production lacks `GROQ_API_KEY`, `CRON_SECRET`, and `ADMIN_NOTIFICATION_EMAIL`. The daily `/api/internal/email-retry` cron exists, but its route rejects requests when `CRON_SECRET` is absent. The AI route cannot call Groq after deployment without its key, and admin notification emails require `ADMIN_NOTIFICATION_EMAIL`. Preview also lacks these three variables. Local `.env.local` lacks `CRON_SECRET`; Groq is configured locally.
 
-- [ ] Link the intended Vercel project.
+- [x] Identify and inspect the intended Vercel project with explicit CLI project and scope flags. Local linking remains optional.
 - [ ] Verify preview and production environments separately.
 - [ ] Verify Supabase URL and anon key.
 - [ ] Verify service-role key remains server-only.
