@@ -71,6 +71,28 @@ export async function POST(request: Request) {
     if (guidancePath === "christian" && !christianChapter) return NextResponse.json({ error: "This document does not match a Christian course chapter. No credits used." }, { status: 400 });
     if (christianChapter && sections.length !== christianChapter.lessons.length) return NextResponse.json({ error: `Chapter ${christianChapter.number} requires ${christianChapter.lessons.length} lessons; found ${sections.length}. No credits used.` }, { status: 400 });
     if (sections.some((section, index) => section.number !== index + 1)) return NextResponse.json({ error: "Lesson numbering must be sequential. No credits used." }, { status: 400 });
+    if (christianChapter && sections.some((section, index) => normalizeAudioTitle(section.title) !== normalizeAudioTitle(christianChapter.lessons[index]))) {
+      return NextResponse.json({ error: "Lesson titles do not match the Christian chapter. No credits used." }, { status: 400 });
+    }
+
+    let religiousChapter: { number: number; title: string; lessons: string[] } | undefined;
+    if (guidancePath === "religious") {
+      const course = await admin.from("courses").select("id").eq("slug", "uprooting-drug-abuse").single();
+      if (course.error || !course.data) return NextResponse.json({ error: "Course lookup failed. No credits used." }, { status: 503 });
+      const version = await admin.from("course_versions").select("id").eq("course_id", course.data.id).eq("guidance_path", "religious").single();
+      if (version.error || !version.data) return NextResponse.json({ error: "Religious course lookup failed. No credits used." }, { status: 503 });
+      const chapters = await admin.from("chapters").select("id,title,sort_order").eq("course_version_id", version.data.id).order("sort_order");
+      if (chapters.error || !chapters.data?.length) return NextResponse.json({ error: "Chapter lookup failed. No credits used." }, { status: 503 });
+      const lessons = await admin.from("lessons").select("chapter_id,title,sort_order").in("chapter_id", chapters.data.map((chapter) => chapter.id)).order("sort_order");
+      if (lessons.error) return NextResponse.json({ error: "Lesson lookup failed. No credits used." }, { status: 503 });
+      const matches = chapters.data.map((chapter) => ({
+        number: chapter.sort_order,
+        title: chapter.title,
+        lessons: (lessons.data ?? []).filter((lesson) => lesson.chapter_id === chapter.id).map((lesson) => lesson.title),
+      })).filter((chapter) => chapter.lessons.length === sections.length && sections.every((section, index) => normalizeAudioTitle(section.title) === normalizeAudioTitle(chapter.lessons[index])));
+      if (matches.length !== 1) return NextResponse.json({ error: "This document does not uniquely match a Religious chapter and its lesson titles. No credits used." }, { status: 400 });
+      religiousChapter = matches[0];
+    }
 
     const bucket = await admin.storage.getBucket(BUCKET);
     if (bucket.error) {
@@ -85,16 +107,17 @@ export async function POST(request: Request) {
     let generated = 0;
     let skipped = 0;
     for (const section of sections) {
-      const canonicalTitle = christianChapter?.lessons[section.number - 1] ?? section.title;
+      const selectedChapter = christianChapter ?? religiousChapter;
+      const canonicalTitle = selectedChapter?.lessons[section.number - 1] ?? section.title;
       const hash = await sectionHash(canonicalTitle, section.text, voiceId);
-      const chapterFolder = christianChapter
-        ? `chapter-${String(christianChapter.number).padStart(2, "0")}-${audioSlug(christianChapter.title)}`
+      const chapterFolder = selectedChapter
+        ? `chapter-${String(selectedChapter.number).padStart(2, "0")}-${audioSlug(selectedChapter.title)}`
         : audioSlug(documentTitle);
       const filename = `lesson-${String(section.number).padStart(2, "0")}-${audioSlug(canonicalTitle)}-${hash}.mp3`;
       const folder = `audio/generated/${guidancePath}/${chapterFolder}`;
       const path = `${folder}/${filename}`;
-      const trackTitle = christianChapter
-        ? `Christian · Chapter ${christianChapter.number}: ${christianChapter.title} · Lesson ${section.number}: ${canonicalTitle}`
+      const trackTitle = selectedChapter
+        ? `${guidanceLabel} · Chapter ${selectedChapter.number}: ${selectedChapter.title} · Lesson ${section.number}: ${canonicalTitle}`
         : `${guidanceLabel} · ${documentTitle} · Lesson ${section.number}: ${canonicalTitle}`;
       const existing = await admin.from("mentor_media").select("id").eq("media_type", "audio").eq("media_url", path).maybeSingle();
       if (existing.error) return NextResponse.json({ error: `Could not check existing audio. Generated ${generated}; skipped ${skipped}. ${existing.error.message}` }, { status: 500 });

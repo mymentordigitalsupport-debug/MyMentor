@@ -8,8 +8,6 @@ type Template = {
   teachingContent: string;
   scriptureReference: string;
   mentorQuote: string;
-  videoUrl: string;
-  videoCaption: string;
   reflectionPrompt: string;
   savedInsightPrompt: string;
   dailyAction: string;
@@ -43,7 +41,6 @@ export async function POST(request: Request) {
   const blocks = [
     { block_type: "welcome", content: { message: clean(template.welcomeMessage) } },
     { block_type: "reading", content: { body: clean(template.teachingContent), scripture: clean(template.scriptureReference), quote: clean(template.mentorQuote) } },
-    { block_type: "video", content: { url: clean(template.videoUrl), caption: clean(template.videoCaption) } },
     { block_type: "pause_reflect", content: { question: clean(template.reflectionPrompt), savedInsightPrompt: clean(template.savedInsightPrompt) } },
     { block_type: "daily_action", content: { action: clean(template.dailyAction), plan: clean(template.actionPlan) } },
     { block_type: "complete", content: { message: clean(template.encouragementMessage), nextStep: clean(template.nextStep) } },
@@ -51,7 +48,10 @@ export async function POST(request: Request) {
 
   for (const [index, block] of blocks.entries()) {
     const existingBlock = (existing ?? []).find((item) => item.block_type === block.block_type);
-    const values = { block_type: block.block_type, content: block.content, sort_order: existingBlock?.sort_order ?? index + 1, updated_at: new Date().toISOString() };
+    const previousContent = existingBlock?.content && typeof existingBlock.content === "object" && !Array.isArray(existingBlock.content)
+      ? existingBlock.content as Record<string, unknown>
+      : {};
+    const values = { block_type: block.block_type, content: { ...previousContent, ...block.content }, sort_order: existingBlock?.sort_order ?? index + 1, updated_at: new Date().toISOString() };
     const result = existingBlock
       ? await admin.from("lesson_content_blocks").update(values).eq("id", existingBlock.id)
       : await admin.from("lesson_content_blocks").insert({ ...values, lesson_id: lessonId });

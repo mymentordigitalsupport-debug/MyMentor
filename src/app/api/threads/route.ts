@@ -36,12 +36,6 @@ async function isBanned(admin: NonNullable<ReturnType<typeof createSupabaseAdmin
   return Boolean(data);
 }
 
-function commenterCookie(response: NextResponse, id: string) {
-  const secret = randomBytes(32).toString("hex");
-  response.cookies.set(COMMENTER_COOKIE, `${id}.${secret}`, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 365 });
-  return secret;
-}
-
 function labelForDate(value: string) {
   const seconds = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 1000));
   if (seconds < 60) return "Just now";

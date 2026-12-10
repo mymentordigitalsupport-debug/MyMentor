@@ -3,6 +3,7 @@ import { redirect, notFound } from "next/navigation";
 import { LessonReader } from "@/components/lesson/LessonReader";
 import { PageTransition } from "@/components/ui/PageTransition";
 import { getBlockedLessonId } from "@/lib/lesson-sequencing";
+import { getBlockedChapterId } from "@/lib/chapter-sequencing";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +45,9 @@ export default async function LessonPage({ params }: Props) {
     .eq("course_version_id", chapter.course_version_id)
     .eq("active", true);
   if (!(entitlement ?? []).some((item) => item.access_level === "full_course" || item.chapter_id === chapterId)) redirect("/payments");
+
+  const blockedChapterId = await getBlockedChapterId(supabase, user.id, chapter.course_version_id, chapterId);
+  if (blockedChapterId) redirect(`/course/${courseId}/${blockedChapterId}`);
 
   const { data: lesson } = await supabase
     .from("lessons")

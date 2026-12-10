@@ -11,7 +11,7 @@ const COURSE_CONFIGS = [
   {
     manifestPath: path.join(
       ROOT,
-      "public/3 summarized books/From Addicts to Leaders/lesson-information/seed-manifest.json"
+      "private-documents/3 summarized books/From Addicts to Leaders/lesson-information/seed-manifest.json"
     ),
     slug: "from-addicts-to-leaders",
     sortOrder: 2,
@@ -19,7 +19,7 @@ const COURSE_CONFIGS = [
   {
     manifestPath: path.join(
       ROOT,
-      "public/3 summarized books/Protecting the Next Generation/lesson-information/seed-manifest.json"
+      "private-documents/3 summarized books/Protecting the Next Generation/lesson-information/seed-manifest.json"
     ),
     slug: "protecting-the-next-generation",
     sortOrder: 3,

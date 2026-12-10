@@ -4,10 +4,10 @@ import { ArrowRight, Check, Download } from 'lucide-react';
 const plans = [
   {
     price: 'R29',
-    label: 'Start with a teaser',
+    label: 'Start with chapter one',
     title: 'Uprooting Drug Abuse',
-    description: 'Explore the opening chapter and get a feel for the practical, faith-led journey inside the book.',
-    features: ['Opening chapter access', 'A guided first step', 'Read before you commit'],
+    description: 'Access the first chapter of the Uprooting Drug Abuse course, including its guided lessons and reflections.',
+    features: ['Chapter one course access', 'Guided lessons and reflections', 'Upgrade to the full course'],
     href: '/register',
     featured: false,
   },
@@ -30,7 +30,7 @@ export function PricingSection() {
           <p className="font-sans text-[10px] font-bold uppercase tracking-[.28em] text-[#E2C374]">Simple access</p>
           <h2 className="mt-4 font-serif-heading text-4xl font-normal italic tracking-tight sm:text-6xl">Choose your starting point</h2>
           <p className="mt-5 text-sm leading-7 text-[#FAF0E3]/70 sm:text-base">
-            Start small with a teaser, or get the complete collection for one simple payment.
+            Start with chapter one, or choose the complete journey for one simple payment.
           </p>
         </div>
 

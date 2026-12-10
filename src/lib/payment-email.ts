@@ -36,7 +36,7 @@ async function queuePaymentChange(admin: Admin, paymentId: string, template: Pay
     payment_product: productLabels[payment.product_code] ?? "course",
     payment_amount: formatZar(payment.amount_cents),
     payment_reference: payment.payment_reference,
-    payment_note: payment.admin_note?.trim() || "No reviewer reason was recorded. Email hello@mymentor.digital with your reference for help.",
+    payment_note: payment.admin_note?.trim() || "No reviewer reason was recorded. Email mymentordigitalsupport@gmail.com with your reference for help.",
     payments_url: transactionalEmailUrl("/payments"),
     course_url: transactionalEmailUrl("/course"),
   };

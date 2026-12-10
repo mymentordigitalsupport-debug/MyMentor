@@ -33,6 +33,8 @@ export function PaymentPageClient() {
   const [notice, setNotice] = useState<Notice>(null);
   const [accessLevel, setAccessLevel] = useState<AccessLevel>(null);
   const [onboardingCompleted, setOnboardingCompleted] = useState(true);
+  const paymentId = payment?.id;
+  const paymentStatus = payment?.status;
   const paymentDetailsRef = useRef<HTMLElement | null>(null);
   const history = requests.filter((row) => !ACTIVE_STATUSES.has(row.status));
   const plans = accessLevel === "chapter_1"
@@ -60,17 +62,17 @@ export function PaymentPageClient() {
   }
   useEffect(() => { void load(); }, []);
   useEffect(() => {
-    if (!payment || payment.status !== "under_review") return;
+    if (!paymentId || paymentStatus !== "under_review") return;
     const interval = window.setInterval(() => { void load(); }, 15_000);
     return () => window.clearInterval(interval);
-  }, [payment?.id, payment?.status]);
+  }, [paymentId, paymentStatus]);
   useEffect(() => {
     if (accessLevel && !onboardingCompleted) router.replace("/onboarding");
   }, [accessLevel, onboardingCompleted, router]);
   useEffect(() => {
-    if (!payment) return;
+    if (!paymentId) return;
     paymentDetailsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [payment?.id]);
+  }, [paymentId]);
 
   async function start(productCode: ProductCode) {
     if (busy || payment) return;

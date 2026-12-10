@@ -3,10 +3,12 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getArticleActor, isApprovedAuthor } from "@/lib/article-access";
 import { slugifyArticle } from "@/lib/articles";
 import { queueAdminNotification, queueUserEmail } from "@/lib/transactional-email";
+import { hasTrustedOrigin } from "@/lib/security";
 
 type Context = { params: Promise<{ articleId: string }> };
 
 export async function PATCH(request: Request, { params }: Context) {
+  if (!hasTrustedOrigin(request)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   const actor = await getArticleActor();
   if (!actor.user || !isApprovedAuthor(actor.role)) return NextResponse.json({ error: "Author access required." }, { status: 403 });
   const admin = createSupabaseAdminClient();
@@ -66,7 +68,8 @@ export async function PATCH(request: Request, { params }: Context) {
   return error ? NextResponse.json({ error: error.message }, { status: 409 }) : NextResponse.json({ success: true });
 }
 
-export async function DELETE(_: Request, { params }: Context) {
+export async function DELETE(request: Request, { params }: Context) {
+  if (!hasTrustedOrigin(request)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   const actor = await getArticleActor();
   if (!actor.user || !isApprovedAuthor(actor.role)) return NextResponse.json({ error: "Author access required." }, { status: 403 });
   const admin = createSupabaseAdminClient();

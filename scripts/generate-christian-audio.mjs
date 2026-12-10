@@ -16,7 +16,7 @@ const root = process.cwd();
 loadEnvConfig(root);
 
 const BUCKET = "media";
-const sourceDirectory = path.join(root, "public", "text to audio books");
+const sourceDirectory = path.join(root, "private-documents", "text to audio books");
 const backupDirectory = path.join(root, "generated-audio", "christian");
 const shouldGenerate = process.argv.includes("--generate");
 const shouldVerify = process.argv.includes("--verify");

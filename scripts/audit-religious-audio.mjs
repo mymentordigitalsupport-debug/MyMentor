@@ -96,7 +96,7 @@ async function main() {
     global: { fetch: curlFetch },
   });
   const chapters = await loadLiveCourse(db);
-  const sourceDirectory = path.join(process.cwd(), "public", "text to audio books");
+  const sourceDirectory = path.join(process.cwd(), "private-documents", "text to audio books");
   const files = [];
   for (const filename of (await readdir(sourceDirectory)).filter((name) => name.toLowerCase().endsWith(".md")).sort()) {
     const markdown = await readFile(path.join(sourceDirectory, filename), "utf8");

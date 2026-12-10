@@ -2,7 +2,7 @@
 update public.lesson_content_blocks as block
 set
   block_type = 'audio',
-  content = jsonb_build_object(
+  content = coalesce(block.content, '{}'::jsonb) || jsonb_build_object(
     'title', lesson.title,
     'storage_path', track.url
   ),

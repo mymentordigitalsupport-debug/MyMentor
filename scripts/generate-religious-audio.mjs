@@ -12,7 +12,7 @@ const { loadEnvConfig } = nextEnv;
 loadEnvConfig(process.cwd());
 
 const BUCKET = "media";
-const sourceDirectory = path.join(process.cwd(), "public", "text to audio books");
+const sourceDirectory = path.join(process.cwd(), "private-documents", "text to audio books");
 const backupDirectory = path.join(process.cwd(), "generated-audio", "religious");
 const shouldGenerate = process.argv.includes("--generate");
 const shouldVerify = process.argv.includes("--verify");

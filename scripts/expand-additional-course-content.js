@@ -7,7 +7,7 @@ const COURSE_CONFIGS = [
   {
     manifestPath: path.join(
       ROOT,
-      "public/3 summarized books/From Addicts to Leaders/lesson-information/seed-manifest.json"
+      "private-documents/3 summarized books/From Addicts to Leaders/lesson-information/seed-manifest.json"
     ),
     audience:
       "someone rebuilding life after addiction and learning to live with responsibility, trust, and purpose",
@@ -19,7 +19,7 @@ const COURSE_CONFIGS = [
   {
     manifestPath: path.join(
       ROOT,
-      "public/3 summarized books/Protecting the Next Generation/lesson-information/seed-manifest.json"
+      "private-documents/3 summarized books/Protecting the Next Generation/lesson-information/seed-manifest.json"
     ),
     audience:
       "a parent, guardian, caregiver, or adult who wants to protect young people before crisis begins",

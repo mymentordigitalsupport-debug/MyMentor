@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { hasTrustedOrigin } from "@/lib/security";
+import { validImageSignature } from "@/lib/image-signature";
 
 const MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
@@ -15,6 +16,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ req
   const formData = await request.formData();
   const file = formData.get("file");
   if (!(file instanceof File) || !MIME_TYPES.has(file.type) || file.size <= 0 || file.size > 5 * 1024 * 1024) return NextResponse.json({ error: "Upload a JPG, PNG, or WebP image up to 5 MB." }, { status: 400 });
+  const imageHeader = new Uint8Array(await file.slice(0, 4096).arrayBuffer());
+  if (!validImageSignature(file.name, file.type, imageHeader)) return NextResponse.json({ error: "The image does not match its file type." }, { status: 400 });
   const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
   const path = `${user.id}/${requestId}/${crypto.randomUUID()}.${extension}`;
   const { error: uploadError } = await supabase.storage.from("payment_proofs").upload(path, file, { contentType: file.type, upsert: false });

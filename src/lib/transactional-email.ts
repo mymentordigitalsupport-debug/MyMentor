@@ -84,7 +84,7 @@ export function emailPayload(input: {
   return {
     first_name: input.firstName?.trim() || "there",
     article_title: input.articleTitle?.trim() || "your article",
-    review_feedback: input.reviewFeedback?.trim() || "No reviewer note was recorded. Email hello@mymentor.digital if you have questions.",
+    review_feedback: input.reviewFeedback?.trim() || "No reviewer note was recorded. Email mymentordigitalsupport@gmail.com if you have questions.",
     dashboard_url: transactionalEmailUrl("/today"),
     author_dashboard_url: transactionalEmailUrl("/author"),
     article_url: transactionalEmailUrl(`/articles/${encodeURIComponent(input.articleSlug?.trim() || "")}`),

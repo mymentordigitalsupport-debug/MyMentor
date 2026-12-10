@@ -1,7 +1,11 @@
 .next/
 .next-dev/
 .next-onboarding-preview/
+.next-payment-preview/
 .next-stale-*/
+artifacts/
+private-documents/
+tests/screenshots/
 .npm-cache/
 codex-skills/
 node_modules/

@@ -76,6 +76,11 @@ export async function POST(request: Request) {
   const isPublished = input?.isPublished === true;
   const sortOrder = Number.isFinite(Number(input?.sortOrder)) ? Math.max(0, Math.round(Number(input?.sortOrder))) : 0;
   if (!title || (!resourceId && !path)) return NextResponse.json({ error: "Enter a title for a valid resource." }, { status: 400 });
+  if (isPublished && resourceId) {
+    const existing = await admin.from("resources").select("file_url").eq("id", resourceId).maybeSingle();
+    if (existing.error) return NextResponse.json({ error: "Unable to verify the resource file." }, { status: 500 });
+    if (!existing.data?.file_url?.trim()) return NextResponse.json({ error: "Add a file before publishing this resource." }, { status: 400 });
+  }
   const values = { title, description: description || null, category, resource_type: resourceType(category), is_published: isPublished, status: isPublished ? "published" : "draft", sort_order: sortOrder, updated_at: new Date().toISOString() };
   const result = resourceId
     ? await admin.from("resources").update(values).eq("id", resourceId)

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getArticleActor, isApprovedAuthor } from "@/lib/article-access";
 import { getAuthorArticles, slugifyArticle } from "@/lib/articles";
+import { hasTrustedOrigin } from "@/lib/security";
 
 function articleFields(payload: Record<string, unknown>) {
   const title = typeof payload.title === "string" ? payload.title.trim().slice(0, 180) : "";
@@ -25,6 +26,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (!hasTrustedOrigin(request)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   const actor = await getArticleActor();
   if (!actor.user || !isApprovedAuthor(actor.role)) return NextResponse.json({ error: "Author access required." }, { status: 403 });
   const admin = createSupabaseAdminClient();

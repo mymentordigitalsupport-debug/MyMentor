@@ -19,7 +19,8 @@ export async function getBlockedLessonId(
 
   const orderedLessons = (lessons ?? []) as LessonRow[];
   const lessonIndex = orderedLessons.findIndex((lesson) => lesson.id === lessonId);
-  if (lessonIndex <= 0) return null;
+  if (lessonIndex < 0) throw new Error("Lesson is unavailable");
+  if (lessonIndex === 0) return null;
 
   const prerequisiteIds = orderedLessons.slice(0, lessonIndex).map((lesson) => lesson.id);
   const { data: progress, error: progressError } = await supabase

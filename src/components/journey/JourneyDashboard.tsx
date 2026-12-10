@@ -22,7 +22,6 @@ import {
   MessageSquareQuote,
   NotebookPen,
   Play,
-  Sparkles,
   Target,
   Trophy,
 } from "lucide-react";

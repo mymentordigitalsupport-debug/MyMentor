@@ -9,22 +9,22 @@ const COURSES = [
     name: "From Addicts to Leaders",
     manifest: path.join(
       ROOT,
-      "public/3 summarized books/From Addicts to Leaders/lesson-information/seed-manifest.json"
+      "private-documents/3 summarized books/From Addicts to Leaders/lesson-information/seed-manifest.json"
     ),
     outputDir: path.join(
       ROOT,
-      "public/3 summarized books/From Addicts to Leaders/lesson-information/general"
+      "private-documents/3 summarized books/From Addicts to Leaders/lesson-information/general"
     ),
   },
   {
     name: "Protecting the Next Generation",
     manifest: path.join(
       ROOT,
-      "public/3 summarized books/Protecting the Next Generation/lesson-information/seed-manifest.json"
+      "private-documents/3 summarized books/Protecting the Next Generation/lesson-information/seed-manifest.json"
     ),
     outputDir: path.join(
       ROOT,
-      "public/3 summarized books/Protecting the Next Generation/lesson-information/general"
+      "private-documents/3 summarized books/Protecting the Next Generation/lesson-information/general"
     ),
   },
 ];

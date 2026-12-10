@@ -17,7 +17,7 @@ export function SiteFooter() {
     <PushpinTearFooter
       brand="MyMentor"
       name="MyMentor community"
-      email="hello@mymentor.digital"
+      email="mymentordigitalsupport@gmail.com"
       sheet="#1F3527"
       paper="#f6f3ed"
       sheetInk="#ffffff"

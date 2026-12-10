@@ -20,7 +20,8 @@ export async function getBlockedChapterId(
 
   const orderedChapters = (chapters ?? []) as ChapterRow[];
   const chapterIndex = orderedChapters.findIndex((chapter) => chapter.id === chapterId);
-  if (chapterIndex <= 0) return null;
+  if (chapterIndex < 0) throw new Error("Chapter is unavailable");
+  if (chapterIndex === 0) return null;
 
   const prerequisiteChapterIds = orderedChapters
     .slice(0, chapterIndex)

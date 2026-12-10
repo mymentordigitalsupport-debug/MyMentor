@@ -7,7 +7,7 @@ import {
   BookOpen,
   CheckCircle2,
   Eye,
-  Film,
+  AudioLines,
   Lightbulb,
   ListTodo,
   MessageSquareQuote,
@@ -22,7 +22,7 @@ import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { formatShortDate } from "@/lib/utils";
 
-type SectionKey = "welcome" | "teaching" | "video" | "reflection" | "action" | "encouragement";
+type SectionKey = "welcome" | "teaching" | "audio" | "reflection" | "action" | "encouragement";
 
 export type LessonRow = {
   id: string;
@@ -58,8 +58,6 @@ type TemplateState = {
   teachingContent: string;
   scriptureReference: string;
   mentorQuote: string;
-  videoUrl: string;
-  videoCaption: string;
   reflectionPrompt: string;
   savedInsightPrompt: string;
   dailyAction: string;
@@ -76,7 +74,7 @@ const SECTION_ORDER: Array<{
 }> = [
   { key: "welcome", title: "Welcome Message", icon: Sparkles, subtitle: "Gentle opening and frame the lesson." },
   { key: "teaching", title: "Teaching Content", icon: BookOpen, subtitle: "The core explanation and teaching text." },
-  { key: "video", title: "Mentor Video", icon: Film, subtitle: "Attach a video and short caption." },
+  { key: "audio", title: "Mentor Audio", icon: AudioLines, subtitle: "View the attached lesson audio." },
   { key: "reflection", title: "Reflection", icon: MessageSquareQuote, subtitle: "Prompt the learner to reflect and save insight." },
   { key: "action", title: "Daily Action", icon: ListTodo, subtitle: "Simple practice step for the day." },
   { key: "encouragement", title: "Encouragement", icon: Lightbulb, subtitle: "Close the lesson with hope and a next step." },
@@ -89,7 +87,8 @@ function getSectionFromInput(value?: string): SectionKey {
     case "teaching":
       return "teaching";
     case "video":
-      return "video";
+    case "audio":
+      return "audio";
     case "reflection":
       return "reflection";
     case "action":
@@ -114,7 +113,6 @@ function textFromContent(content: Record<string, unknown>, keys: string[]) {
 function createTemplateState(lesson: LessonRow, blocks: BlockRow[]): TemplateState {
   const welcomeBlocks = blocks.filter((block) => block.block_type === "welcome");
   const teachingBlocks = blocks.filter((block) => block.block_type === "reading");
-  const videoBlocks = blocks.filter((block) => block.block_type === "video");
   const reflectionBlocks = blocks.filter((block) => block.block_type === "pause_reflect");
   const actionBlocks = blocks.filter((block) => block.block_type === "daily_action");
   const encouragementBlocks = blocks.filter((block) => block.block_type === "complete");
@@ -127,8 +125,6 @@ function createTemplateState(lesson: LessonRow, blocks: BlockRow[]): TemplateSta
       `Teaching content for ${lesson.title}.`,
     scriptureReference: textFromContent(teachingBlocks[0]?.content ?? {}, ["scripture", "reference", "verse"]) || "Romans 12:2",
     mentorQuote: textFromContent(teachingBlocks[0]?.content ?? {}, ["quote", "mentorQuote", "mentor_quote"]) || "Small steps create lasting change.",
-    videoUrl: textFromContent(videoBlocks[0]?.content ?? {}, ["url", "videoUrl", "source"]) || "",
-    videoCaption: textFromContent(videoBlocks[0]?.content ?? {}, ["caption", "text", "body"]) || "Add a short mentor video here.",
     reflectionPrompt:
       textFromContent(reflectionBlocks[0]?.content ?? {}, ["prompt", "question", "text", "body"]) ||
       "What is one thing you noticed today?",
@@ -242,6 +238,8 @@ export function LessonBuilderClient({
   }
 
   const completion = Object.values(template).filter((value) => value.trim().length > 0).length;
+  const audioBlock = lessonBlocks.find((block) => block.block_type === "audio");
+  const audioTitle = audioBlock ? textFromContent(audioBlock.content, ["title"]) || "Audio attached" : "No audio attached";
   const currentSection = SECTION_ORDER.find((section) => section.key === selectedSectionKey) ?? SECTION_ORDER[0];
 
   const previewSections = [
@@ -260,12 +258,11 @@ export function LessonBuilderClient({
       ),
     },
     {
-      title: "Mentor Video",
-      icon: Film,
+      title: "Mentor Audio",
+      icon: AudioLines,
       body: (
         <>
-          <p>{template.videoCaption}</p>
-          <p className="mt-2 text-xs text-muted">{template.videoUrl || "No video URL attached."}</p>
+          <p>{audioTitle}</p>
         </>
       ),
     },
@@ -407,7 +404,7 @@ export function LessonBuilderClient({
               const filled = Boolean(
                 (section.key === "welcome" && template.welcomeMessage) ||
                   (section.key === "teaching" && template.teachingContent) ||
-                  (section.key === "video" && template.videoCaption) ||
+                  (section.key === "audio" && audioBlock) ||
                   (section.key === "reflection" && template.reflectionPrompt) ||
                   (section.key === "action" && template.dailyAction) ||
                   (section.key === "encouragement" && template.encouragementMessage)
@@ -539,23 +536,11 @@ export function LessonBuilderClient({
                 </div>
               )}
 
-              {selectedSectionKey === "video" && (
+              {selectedSectionKey === "audio" && (
                 <div className="mt-5 space-y-4">
-                  <Input
-                    label="Mentor Video URL"
-                    value={template.videoUrl}
-                    onChange={(event) =>
-                      setTemplate((current) => (current ? { ...current, videoUrl: event.target.value } : current))
-                    }
-                    placeholder="https://..."
-                  />
-                  <Textarea
-                    label="Video Caption"
-                    value={template.videoCaption}
-                    onChange={(event) =>
-                      setTemplate((current) => (current ? { ...current, videoCaption: event.target.value } : current))
-                    }
-                  />
+                  <p className="text-sm text-text">{audioTitle}</p>
+                  <p className="text-sm text-muted">Audio, transcripts, and timing remain unchanged when you save this lesson.</p>
+                  <Link href="/admin/media" className="text-sm font-semibold text-forest underline">Open media library</Link>
                 </div>
               )}
 
@@ -646,7 +631,7 @@ export function LessonBuilderClient({
           {[
             `Welcome: ${template.welcomeMessage || "empty"}`,
             `Teaching: ${template.teachingContent || "empty"}`,
-            `Video: ${template.videoUrl || "empty"}`,
+            `Audio: ${audioTitle}`,
             `Reflection: ${template.reflectionPrompt || "empty"}`,
             `Daily action: ${template.dailyAction || "empty"}`,
             `Encouragement: ${template.encouragementMessage || "empty"}`,

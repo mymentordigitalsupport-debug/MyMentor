@@ -1,0 +1,510 @@
+# MyMentor Pre-Launch Audit and Remediation Roadmap
+
+Audit date: 21 November 2026
+
+Current estimate: core product 85% complete; production readiness 60%; overall 72%
+
+Current decision: **Do not deploy the current worktree.**
+
+This roadmap is ordered from the easiest fixes to the hardest. Complete the release blockers before pushing the current version online.
+
+## Verified working
+
+- Production build passes.
+- TypeScript passes.
+- ESLint passes with warnings.
+- All 17 email templates pass validation.
+- Production dependency audit reports zero known vulnerabilities.
+- Public mobile smoke tests pass at 390 px.
+- The About page passes responsive checks from 320 px through 1024 px.
+- Public live routes respond correctly.
+- Authentication redirects protect `/course` and `/admin`.
+- Anonymous users cannot read profiles, journals, lesson progress, payments, proofs, entitlements, or lesson content blocks.
+- Admin routes generally verify authentication, role, and trusted origin.
+- Payment proof storage is private.
+- Lesson audio storage is private and entitlement-controlled.
+- No literal secrets were found in tracked files.
+- All 210 published lessons have content blocks.
+- No duplicate lesson ordering was found.
+- No existing out-of-order lesson completions were found.
+- Christian Uprooting Drug Abuse has 87 of 87 audio lessons.
+- Religious Uprooting Drug Abuse has 87 of 87 audio lessons.
+- All 174 audio blocks have storage paths, transcripts, and word alignments.
+- Payment products are configured as R29 Chapter 1, R79 full course, and R50 upgrade.
+- One active bank/payment configuration exists.
+- Six active full-course entitlements exist with no duplicates.
+- Sixteen transactional emails were sent with zero failures.
+
+## Stage 1 — Release hygiene
+
+### 1. Remove temporary and generated files from Git scope
+
+- [x] Ignore `.next-payment-preview/`.
+- [x] Ignore `artifacts/` unless selected artifacts are intentionally versioned.
+- [x] Ignore `tests/screenshots/` or retain only approved baseline screenshots.
+- [x] Move `My Mentor Phase 1a - signed2.docx` into ignored local document storage.
+- [x] Keep `generated-audio/` ignored.
+- [x] Remove generated changes from `next-env.d.ts` if they are not intentionally required.
+
+Current dirty-worktree snapshot:
+
+- 49 status rows
+- 19 modified files
+- 3 deleted files
+- 27 untracked paths
+- About 223 MB of unignored previews, artifacts, and screenshots
+
+Validation:
+
+```powershell
+git status --short
+git check-ignore -v .next-payment-preview artifacts tests/screenshots
+```
+
+### 2. Review every pending source change
+
+- [x] Review the three deleted Christian Markdown files. Decision: no restoration needed; audio is in Supabase and books are retained privately.
+- [x] Review all 11 Religious Markdown files. They were tracked, now retained in ignored private storage; all 87 lesson headings are sequential. Live title matching was not rerun.
+- [x] Review untracked audio scripts. All audio scripts are now tracked; the three pending changes only update private source paths and pass syntax checks.
+- [x] Review the lesson-audio route. It is tracked and checks authentication and entitlement; sequence enforcement remains open in item 25. Suffix byte ranges are handled incorrectly and need correction.
+- [x] Review chapter-sequencing changes. Course pages check earlier chapters, but the legacy journey lesson route does not. The database trigger only enforces order within a chapter; audio also bypasses sequencing. See items 24–26.
+- [x] Review the Christian audio migration. The local version preserves existing block metadata in an isolated PostgreSQL fixture, but still relies on pre-existing audio track rows and exact title matches. A complete clean-environment restore remains untested; see item 28.
+- [ ] Stage files selectively. Do not use `git add .`.
+
+Earlier reviewed changes are staged, but the latest remediation edits and untested migrations are not all staged. Review the complete worktree again before committing.
+
+### 3. Update stale documentation
+
+- [x] Rewrite `README.md` setup instructions.
+- [x] Replace references to nonexistent migrations `001_phase1_schema.sql` and `002_seed_demo_content.sql`.
+- [x] Remove claims that audio, password reset, storage, email, and admin editing are unavailable.
+- [x] Update `Phase_1_Scope_Status.md` to reflect current audio, payments, resources, admin tools, and remaining work.
+- [x] Document the release process, rollback process, and required environment variables. Operational details and restore testing remain open.
+
+### 4. Clean lint warnings
+
+- [x] Remove unused `commenterCookie`.
+- [x] Remove unused `Sparkles` and `FileText` imports.
+- [x] Resolve the two missing `payment` hook dependencies in `PaymentPageClient`.
+- [ ] Review `<img>` warnings and use `next/image` where it materially improves loading.
+- [x] Replace deprecated `next lint` with the ESLint CLI. The legacy ESLint config still needs migration before ESLint 10.
+
+## Stage 2 — Public content and product consistency
+
+### 5. Remove paid source text from `public`
+
+**Release blocker.**
+
+The live Christian source file is publicly downloadable. The Religious files are currently untracked under the same public directory and would become public if committed.
+
+- [x] Move current Markdown audio source files outside `public/`.
+- [x] Store private source material in a non-public working directory or private object storage.
+- [ ] Remove the Christian source documents from Git tracking.
+- [x] Check Git history for exposed paid text. The GitHub repository is public; previously tracked source documents and the signed agreement remain in its history.
+- [ ] If required, rewrite history before the next public push.
+- [ ] Redeploy and verify all old source URLs return 404.
+
+Live HEAD checks on 8 December 2026: the previously listed Christian Markdown URL returned 404, but the Religious Markdown URL and a sample book DOCX URL still returned 200. The local worktree no longer serves those moved files; the live site needs a reviewed deployment and verification.
+
+Known exposed live path:
+
+```text
+/text%20to%20audio%20books/Christian%20Guided.md
+```
+
+### 6. Fix published empty resources
+
+Five of ten published resources have no file:
+
+- [ ] Trigger Map Worksheet
+- [ ] Calm Reset Audio
+- [ ] A Fresh Start Video
+- [ ] Why Consistency Matters
+- [ ] Support Options
+
+Choose one action for each:
+
+- attach the intended file; or
+- mark the resource as draft/unpublished.
+
+Product decision: unpublish these five placeholders until files are available. Migration `20261208000002_unpublish_empty_resources.sql` passed an isolated PostgreSQL fixture; test against a full Supabase schema before application.
+
+### 7. Align pricing language with delivered access
+
+The R29 product currently provides Chapter 1 course access. The About page describes it as a book teaser. The R79 product provides full course access and signed access to all three book files.
+
+- [x] R29 provides Chapter 1 course access; it is not a promised downloadable teaser.
+- [ ] Verify all About-page pricing copy against current entitlements. R29 wording has been corrected; R79 downloads still need verification.
+- [ ] Update payment-page copy to match.
+- [ ] If a teaser download is promised, add the teaser file and entitlement logic.
+- [ ] Confirm R79 grants all three book downloads and the complete course.
+- Storage check: all three published book records point to files present in the resources bucket. Full-course resource code permits book downloads; an authenticated purchase/access test is still required.
+- [ ] Add explicit digital-product and refund wording.
+
+### 8. Resolve published placeholder lessons
+
+Thirty-six published lessons still contain empty video blocks:
+
+- From Addicts to Leaders: 21 lessons
+- Protecting the Next Generation: 15 lessons
+
+Registration currently marks both books as coming soon, but their courses and versions remain published in the database.
+
+- [ ] Unpublish those versions until media is ready; or
+- [ ] add the intended audio/video content; or
+- [ ] formally treat them as reading-only lessons and remove empty media blocks.
+- [ ] Ensure public availability, registration availability, and database publication status agree.
+
+Product decision: From Addicts to Leaders and Protecting the Next Generation are unfinished book samples, not courses. Keep them unavailable as courses; retain their current book downloads for paying members. Both courses and versions were still published on review. Migration `20261208000001_unpublish_sample_courses.sql` passed an isolated PostgreSQL fixture; test against a full Supabase schema before application.
+
+### 9. Remove or populate empty public features
+
+- [ ] Decide whether Articles should launch with zero articles.
+- [ ] Decide whether Threads should launch empty.
+- [ ] Decide whether the certificate “Coming soon” UI should remain visible.
+- [ ] Confirm the product does not promise standalone quiz records; quizzes currently exist as 630 embedded lesson blocks while the `quizzes` and `quiz_questions` tables are empty.
+
+### 10. Fix canonical host consistency
+
+The apex domain redirects to `www`, while robots and sitemap output apex URLs.
+
+- [x] Choose `www.mymentor.digital` as the canonical host. Current live checks show apex redirects to `www` and `www` responds.
+- [ ] Update `NEXT_PUBLIC_SITE_URL`/site URL configuration.
+- [ ] Ensure canonical metadata, robots, sitemap, authentication redirects, and trusted-origin checks use the same host.
+- [ ] Verify both apex and `www` redirect consistently.
+
+Application metadata, robots, sitemap, and `.env.example` now use `www`. Verify the production environment variable and redirects again after deployment.
+
+## Stage 3 — Small functional corrections
+
+### 11. Fix personalised mentor profile lookup
+
+`src/app/api/mentor-chat/route.ts` queries `profiles.id = auth user ID`. The correct relationship is `profiles.user_id = auth user ID`.
+
+- [x] Change the lookup to `user_id`.
+- [ ] Test display name, guidance path, onboarding state, goal, and role.
+- [ ] Add a regression test.
+
+### 12. Replace the video-centric lesson builder
+
+The admin lesson builder still reads and writes `video` blocks and can recreate empty video placeholders.
+
+- [x] Change the builder section from Mentor Video to a read-only Mentor Audio section.
+- [x] Preserve existing audio block storage path, transcript, and alignment when editing other lesson content.
+- [x] Prevent the builder from creating or modifying a video block when audio exists.
+- [ ] Add an explicit destructive-change confirmation if audio must be removed.
+
+### 13. Harden Religious audio generation preflight
+
+Christian uploads are checked against canonical lesson titles and counts before ElevenLabs credits are used. Religious uploads only validate section existence and sequential numbering.
+
+- [ ] Add a canonical Religious chapter/lesson map.
+- [ ] Match the uploaded document to a known chapter before generation.
+- [x] Validate lesson count and every lesson title in admin generation before spending credits.
+- [ ] Produce a complete preview manifest before spending credits.
+- [ ] Require explicit confirmation when a mismatch exists.
+- [ ] Preserve idempotent hash-based skipping.
+
+### 14. Correct text encoding artifacts
+
+Several source files display corrupted punctuation such as `Weâ€™ll`, `Â·`, and `My Mentor â€”`.
+
+- [ ] Search source, migrations, and seeded database content for mojibake.
+- [ ] Correct source files as UTF-8.
+- [ ] Correct affected database records through a migration.
+- [ ] Verify rendered payment, course, email, and admin text.
+
+## Stage 4 — Security hardening
+
+### 15. Restrict anonymous media metadata
+
+Anonymous users can query `mentor_media` rows, including media titles and storage paths. The files remain private, but the metadata should not be public.
+
+- [ ] Remove anonymous SELECT access from `mentor_media`.
+- [ ] Define authenticated/admin policies based on actual use.
+- [ ] Confirm the lesson-audio API remains the only audio delivery path.
+- [ ] Repeat anonymous RLS checks after migration.
+
+Product decision: restrict anonymous audio metadata. Migration `20261208000004_restrict_anonymous_media_metadata.sql` passed an isolated PostgreSQL privilege check; it has not been applied or tested against the full live schema.
+
+### 16. Add trusted-origin protection consistently
+
+- [x] Add `hasTrustedOrigin` to author article creation/update/deletion routes.
+- [x] Add it to article cover-image upload.
+- [x] Review state-changing routes for origin validation. Author mutations, cover upload, and logout were updated; the other mutation handlers use the shared check, while two retired POST endpoints return 410.
+- [ ] Keep role and ownership checks in addition to origin checks.
+
+### 17. Validate uploaded file contents
+
+Current payment-proof and article-cover uploads trust the browser MIME type.
+
+- [x] Check file signatures/magic bytes for JPEG, PNG, WebP, and AVIF.
+- [x] Reject mismatched extension, MIME type, and signature.
+- [ ] Consider image decoding/re-encoding before storage.
+- [ ] Apply sensible pixel-dimension limits to prevent decompression bombs.
+
+### 18. Add Content Security Policy
+
+- [ ] Inventory required script, image, frame, font, media, and API origins.
+- [ ] Add CSP in report-only mode.
+- [ ] Resolve violations.
+- [ ] Enforce CSP.
+- [ ] Preserve current HSTS, frame denial, MIME sniffing protection, referrer policy, and permissions policy.
+
+### 19. Clarify audio-download expectations
+
+`controlsList="nodownload"` and disabled context menus discourage downloading but cannot make browser-delivered audio impossible to save.
+
+- [ ] Keep private, short-lived, entitlement-controlled delivery.
+- [ ] Avoid claims that downloading is technically impossible.
+- [ ] Add watermarking or personalised streaming only if the business risk warrants it.
+
+## Stage 5 — Privacy, legal, and account lifecycle
+
+### 20. Expand privacy documentation
+
+The product handles recovery-related data, journals, moods, goals, course activity, AI conversations, community content, payment proofs, and identity data.
+
+- [ ] Confirm legal entity. Contact provided: Craig Petersen, mymentordigitalsupport@gmail.com.
+- [ ] Document data categories and purposes.
+- [ ] Document Supabase, Vercel, Resend, Render AI, Groq, and ElevenLabs as relevant processors.
+- [ ] Document cross-border processing.
+- [ ] Define retention periods.
+- Payment and transaction records may be retained where needed for accounting, legal obligations, or fraud prevention. Exact retention periods still require review.
+- [ ] Explain AI message processing and storage.
+- [ ] Explain payment-proof handling.
+- [ ] Explain user access, correction, export, objection, and deletion rights.
+- [ ] Add POPIA-specific contact and complaint information.
+- [ ] Obtain legal review.
+
+### 21. Expand terms and payment terms
+
+- [ ] Confirm merchant legal identity. Contact details added: Craig Petersen, mymentordigitalsupport@gmail.com.
+- [x] State R29, R50 upgrade, and R79 deliverables in the payment terms; verify the underlying entitlements.
+- [ ] Define a specific payment confirmation timeframe; current terms say timing can vary.
+- [ ] Obtain legal review of the requested policy: no refunds after digital access is granted, subject to applicable law.
+- [ ] Define licence and redistribution restrictions for books/course material.
+- [ ] Add acceptable-use and account-termination terms.
+- [ ] Clarify educational support versus medical treatment.
+- [ ] Add emergency/crisis guidance suitable for intended regions.
+- [ ] Obtain legal review.
+
+### 22. Fix AI prompt privacy
+
+The primary AI integration sends the user prompt through a URL query string, which can be recorded by proxies and application logs.
+
+- [x] Replace query-string AI requests with a Groq POST body. The previous Render endpoint has been disabled with approval; production Groq configuration remains unverified.
+- [ ] Ensure prompts are excluded from access logs.
+- [ ] Minimise personal context sent to external AI providers.
+- [ ] Define retention and deletion behavior.
+- [x] Add user disclosure/consent before sending messages externally. Legal review and provider privacy details remain outstanding.
+- [ ] Verify Groq model, privacy terms, production key, retention, and failure behavior. The previous URL-based provider is disabled; there is currently no AI fallback.
+
+### 23. Make account deletion complete and atomic
+
+The current deletion route deletes profiles using the wrong column (`id` instead of `user_id`) and manually covers only part of the user data.
+
+- [ ] Correct the profile deletion key.
+- [ ] Inventory every user-owned table.
+- Initial live API-schema inventory found user or author identifiers in profiles, journals, mood check-ins, saved insights, course enrollments and progress, lesson progress, attempts, step events and quiz answers, chatbot conversations, thread entries and votes, author applications, articles and reviews, payment requests and proofs, and course entitlements. Check indirect relationships and storage before implementing deletion.
+- [ ] Delete or anonymise journals, moods, saved insights, progress, attempts, quiz answers, chat history, thread posts/votes, author applications/articles, payment records as legally appropriate, and entitlements.
+- [ ] Remove payment-proof, thread-media, avatar, and article-upload objects.
+- [ ] Define exactly which payment records and retention periods are required for accounting, fraud, and legal obligations. The user confirmed necessary records should be retained.
+- [ ] Implement database-side transactional deletion/anonymisation.
+- [ ] Delete the Auth user only after the data operation succeeds.
+- [ ] Add retry/recovery handling for storage cleanup.
+- [ ] Test with a fully populated account.
+
+## Stage 6 — Sequential access and entitlement enforcement
+
+### 24. Enforce chapter order in the database
+
+The current trigger checks only earlier lessons inside the same chapter. A client can attempt to write progress into a later chapter directly through Supabase.
+
+An updated migration passed isolated PostgreSQL fixture checks for chapter boundaries, unpublished lessons, inserts, and updates. It has not been tested against the full Supabase schema or applied to production.
+
+- [ ] Extend the trigger to require all published lessons in every earlier published chapter.
+- [ ] Reject progress writes for unpublished or unrelated lessons.
+- [ ] Apply the rule to both inserts and updates.
+- [ ] Add database tests for Christian and Religious variants.
+- [ ] Test Chapter 1, later lessons, chapter boundaries, completed chapters, and unpublished content.
+
+### 25. Enforce sequence in the audio endpoint
+
+The lesson-audio route checks authentication and entitlement but does not check chapter or lesson sequence.
+
+- [x] Apply `getBlockedChapterId` before serving audio.
+- [x] Apply `getBlockedLessonId` before serving audio.
+- [x] Return 403 for locked audio rather than revealing file state.
+- [ ] Test direct URL requests for future chapters and lessons.
+
+### 26. Review direct Supabase content access
+
+Full-course entitlement currently permits reading all entitled lesson blocks even when UI navigation locks later chapters.
+
+Live QA confirmed the new full-access test account, with zero progress records, can directly read 13 content blocks from a later chapter. The page and audio fixes do not close this direct database access path.
+
+Product decision: enforce strict lesson order. A restrictive-policy migration has been drafted for blocks, reflection prompts, pause cards, quizzes, and quiz questions. Block access passed isolated PostgreSQL fixture checks for member and admin roles; review other content paths and test all policies against a full Supabase schema before use.
+
+- [ ] Decide whether locks are a navigation rule or a strict content-security rule.
+- [ ] If strict, encode sequence in RLS or move locked-content reads behind server APIs.
+- [ ] Verify users cannot query future transcripts and lesson blocks directly.
+- [ ] Document the chosen model.
+
+## Stage 7 — Database reproducibility
+
+### 27. Capture the complete live schema
+
+The repository migrations do not create all live objects. Known gaps include `mentor_media` and `user_course_enrollments`.
+
+- [ ] Link or initialise the Supabase project locally.
+- [ ] Add `supabase/config.toml` where appropriate.
+- [ ] Export the live schema without secrets or user data.
+- [ ] Compare it with every migration in order.
+- [ ] Add missing tables, indexes, constraints, grants, triggers, functions, storage buckets, and policies.
+- [ ] Remove migration assumptions that depend on undocumented pre-existing objects.
+
+### 28. Capture all audio database state in migrations
+
+- [ ] Add a reproducible migration for Christian attachment.
+- [ ] Add a reproducible migration for Religious attachment.
+- [ ] Decide whether full transcript/alignment JSON belongs in migrations, seed artifacts, or a controlled import process.
+- [ ] Record all 174 media-library rows reproducibly.
+- [ ] Record storage paths and lesson associations.
+- [ ] Ensure migration filenames are ordered after required schema/content migrations.
+
+### 29. Prove clean-environment restoration
+
+- [ ] Create a fresh Supabase test project or local stack.
+- [ ] Run all migrations from zero.
+- [ ] Load required seed/content/audio metadata.
+- [ ] Run integrity checks for 3 courses, 4 versions, 28 chapters, 210 lessons, 2,730 blocks, and 174 audio tracks.
+- [ ] Confirm all RLS policies using anonymous, member, author, and admin sessions.
+- [ ] Document restore time and procedure.
+
+## Stage 8 — Automated testing and operations
+
+### 30. Repair authenticated QA credentials
+
+Authenticated browser testing is blocked because the member QA credentials are stale.
+
+- [x] Create or repair a dedicated QA member. The supplied test account was created and sign-in verified.
+- [x] Keep credentials outside Git. Test credentials are in the ignored local QA file.
+- [ ] Grant controlled Chapter 1/full-course test states.
+- Full-course access was granted to the dedicated QA member for both guidance paths without a payment record and verified through that member's authenticated session. A separate Chapter 1 state still needs testing.
+- [ ] Rerun the member responsive suite.
+
+### 31. Add critical end-to-end tests
+
+- [ ] Member registration and email confirmation.
+- [ ] Login, logout, password reset, and disabled-user handling.
+- [ ] Onboarding for Christian and Religious paths.
+- [ ] R29 payment request, proof upload, review, and Chapter 1 entitlement.
+- [ ] R50 upgrade and full-course entitlement.
+- [ ] R79 full-course purchase.
+- [ ] Chapter and lesson locks through UI and direct URLs.
+- [ ] Audio playback, range requests, transcript alignment, and entitlement denial.
+- [ ] Journal privacy and deletion.
+- [ ] Resource/book locking and signed URLs.
+- [ ] Admin payment review and audit trail.
+- [ ] Admin audio preflight without spending credits on invalid input.
+- [ ] Account deletion.
+
+### 32. Add CI
+
+- [x] Add GitHub Actions checks. The workflow has not yet run on GitHub.
+- [ ] Run `npm ci`.
+- [ ] Run TypeScript.
+- [ ] Run ESLint.
+- [ ] Run email-template tests.
+- [ ] Run production build.
+- [ ] Run unit/integration tests.
+- [ ] Run migration validation.
+- [ ] Run dependency audit and secret scanning.
+- [ ] Prevent deployment when required checks fail.
+
+### 33. Add error monitoring and operational alerts
+
+- [ ] Add server/client exception monitoring.
+- [ ] Scrub journals, prompts, payment data, email addresses, and tokens from telemetry.
+- [ ] Alert on payment-review failures, audio failures, email retry failures, authentication errors, and elevated 5xx responses.
+- [ ] Add uptime checks for public pages and essential APIs.
+- [ ] Define incident ownership and response steps.
+
+### 34. Verify production configuration
+
+The local repository is not linked to a Vercel project. Production variables could not be inspected. Local `.env.local` lacks `CRON_SECRET`; Groq is configured locally.
+
+The connected Vercel account did not list the MyMentor project, so its production and preview settings remain unverified.
+
+- [ ] Link the intended Vercel project.
+- [ ] Verify preview and production environments separately.
+- [ ] Verify Supabase URL and anon key.
+- [ ] Verify service-role key remains server-only.
+- [ ] Verify Resend key/from domain/admin email.
+- [ ] Verify `CRON_SECRET` and scheduled retry authentication.
+- [ ] Verify site URL/canonical host.
+- [ ] Verify ElevenLabs variables are available only where admin generation is intended.
+- [ ] Verify AI provider keys and endpoint.
+- [ ] Rotate any key whose exposure is uncertain.
+
+### 35. Verify backups and disaster recovery
+
+- [ ] Confirm Supabase database backup/PITR policy.
+- [ ] Confirm private storage backup strategy for books, payment proofs, and audio.
+- [ ] Test restoration into a non-production environment.
+- [ ] Document rollback for application deployment and migrations.
+- [ ] Define acceptable data-loss and recovery-time targets.
+
+## Stage 9 — Final acceptance and launch
+
+### 36. Run full acceptance testing
+
+- [ ] Chrome desktop/mobile.
+- [ ] Safari/iPhone.
+- [ ] Android Chrome.
+- [ ] Keyboard-only navigation.
+- [ ] Screen reader spot checks.
+- [ ] Reduced-motion mode.
+- [ ] Slow network and failed API behavior.
+- [ ] Email deliverability.
+- [ ] Payment review by a real admin.
+- [ ] Both guidance paths from registration through completion.
+
+### 37. Create the release candidate
+
+- [ ] Confirm clean Git status.
+- [ ] Confirm every intended migration is committed.
+- [ ] Confirm no Markdown source books, credentials, proofs, artifacts, or private documents are staged.
+- [ ] Tag the release candidate.
+- [ ] Deploy to preview.
+- [ ] Run smoke and end-to-end tests against preview.
+- [ ] Obtain product, content, payment, privacy, and legal approval.
+
+### 38. Production release
+
+- [ ] Take/confirm a current backup.
+- [ ] Apply reviewed migrations.
+- [ ] Deploy the approved commit.
+- [ ] Verify canonical domain, authentication, payments, course access, audio, resources, email, cron, admin, and monitoring.
+- [ ] Monitor errors and payment activity closely after release.
+- [ ] Keep rollback instructions ready.
+
+## Launch blockers summary
+
+Do not release until these are complete:
+
+1. Paid Markdown sources removed from public access.
+2. Dirty worktree cleaned and reviewed.
+3. Complete reproducible database migrations created and tested.
+4. Chapter/lesson sequencing enforced for database writes and audio access.
+5. AI prompt privacy corrected and disclosed.
+6. Account deletion corrected and completed.
+7. Published empty resources/placeholders resolved.
+8. Authenticated payment/course/audio flows pass end-to-end tests.
+9. Production variables, backups, monitoring, and rollback verified.
+10. Privacy, terms, and payment terms approved.
+
+## Expected remaining effort
+
+Estimated engineering work for a technical release candidate: **4–7 focused development days**. Legal/content review and final acceptance testing are additional.

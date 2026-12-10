@@ -7,8 +7,9 @@
     "dev:clean": "node scripts/dev.js",
     "build": "next build",
     "start": "next start --hostname 127.0.0.1 --port 3000",
-    "lint": "next lint",
-    "test:email-templates": "node scripts/test-transactional-email-templates.cjs"
+    "lint": "node scripts/lint.cjs",
+    "test:email-templates": "node scripts/test-transactional-email-templates.cjs",
+    "test:release": "node --test tests/audio-byte-range.test.mjs tests/image-signature.test.mjs tests/lesson-sequencing.test.mjs tests/mentor-ai-privacy.test.mjs tests/sequence-migrations.test.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.15",
@@ -26,6 +27,7 @@
     "resend": "^4.0.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.2",
     "@tailwindcss/postcss": "^4.0.0",
     "@types/node": "^22.10.1",
     "@types/react": "^19.0.2",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { LockKeyhole, Mail } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -31,24 +31,6 @@ export function LoginForm({ mode = "user", nextPath }: LoginFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
-
-  useEffect(() => {
-    if (mode !== "user") return;
-    try {
-      const rememberedEmail = localStorage.getItem("mymentor.login-email");
-      if (rememberedEmail) setEmail(rememberedEmail);
-    } catch {
-      // Sign-in also works when browser storage is unavailable.
-    }
-  }, [mode]);
-
-  function updateRememberMe(checked: boolean) {
-    setRememberMe(checked);
-    if (!checked) {
-      try { localStorage.removeItem("mymentor.login-email"); } catch { /* Storage may be unavailable. */ }
-    }
-  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -104,15 +86,6 @@ export function LoginForm({ mode = "user", nextPath }: LoginFormProps) {
 
       const destination = safeNextPath(nextPath);
 
-      if (mode === "user") {
-        try {
-          if (rememberMe) localStorage.setItem("mymentor.login-email", email);
-          else localStorage.removeItem("mymentor.login-email");
-        } catch {
-          // Remembering an email must never prevent sign-in.
-        }
-      }
-
       if (role === "admin") {
         toast.success("Admin access granted", "You've successfully signed in.");
         router.replace(destination?.startsWith("/admin") ? destination : "/admin");
@@ -150,10 +123,10 @@ export function LoginForm({ mode = "user", nextPath }: LoginFormProps) {
   const isRestricted = mode !== "user";
   const portalName = mode === "admin" ? "Admin" : "Author";
 
-  if (!isRestricted) {
+  if (mode !== "author") {
     return (
       <>
-        <form onSubmit={handleSubmit} className="member-login-form" aria-label="Member sign in" aria-busy={loading}>
+        <form onSubmit={handleSubmit} className="member-login-form" aria-label={mode === "admin" ? "Admin sign in" : "Member sign in"} aria-busy={loading}>
           <div className="login-field">
             <Mail aria-hidden="true" strokeWidth={1.8} />
             <label htmlFor="member-login-email" className="sr-only">E-mail</label>
@@ -187,20 +160,18 @@ export function LoginForm({ mode = "user", nextPath }: LoginFormProps) {
               aria-describedby={error ? "member-login-error" : undefined}
             />
           </div>
-          <div className="login-options">
-            <label className="login-remember" title="Remember your email on this device">
-              <input name="rememberEmail" type="checkbox" checked={rememberMe} onChange={(event) => updateRememberMe(event.target.checked)} />
-              <span>Remember me</span>
-            </label>
-            <button type="button" className="login-forgot" onClick={() => setShowForgotPassword(true)}>Forgot password?</button>
-          </div>
+          {mode === "user" && (
+            <div className="login-options" style={{ justifyContent: "flex-end" }}>
+              <button type="button" className="login-forgot" onClick={() => setShowForgotPassword(true)}>Forgot password?</button>
+            </div>
+          )}
           {error && <p id="member-login-error" className="login-error" role="alert">{error}</p>}
           <button type="submit" disabled={loading} className="login-submit">
             {loading && <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" />}
             {loading ? "Signing in..." : "Sign in"}
           </button>
         </form>
-        <ForgotPasswordModal isOpen={showForgotPassword} onClose={() => setShowForgotPassword(false)} />
+        {mode === "user" && <ForgotPasswordModal isOpen={showForgotPassword} onClose={() => setShowForgotPassword(false)} />}
       </>
     );
   }
@@ -277,7 +248,7 @@ export function LoginForm({ mode = "user", nextPath }: LoginFormProps) {
 
         {isRestricted && (
           <p className="rounded-2xl border border-[#e3d7c4] bg-[#fffdf8] px-4 py-3 text-sm leading-6 text-muted">
-            This portal only opens for approved {mode === "admin" ? "administrators" : "authors"}.
+            This portal only opens for approved authors.
           </p>
         )}
       </form>

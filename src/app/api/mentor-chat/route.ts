@@ -53,7 +53,7 @@ export async function GET() {
 
 async function getMemberContext(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>, userId: string) {
   const [profileResult, courseProgressResult, lessonProgressResult, journalResult, moodResult] = await Promise.all([
-    supabase.from("profiles").select("display_name,username,is_anonymous,preferred_guidance_path,personal_goal,onboarding_completed,role").eq("id", userId).maybeSingle(),
+    supabase.from("profiles").select("display_name,username,is_anonymous,preferred_guidance_path,personal_goal,onboarding_completed,role").eq("user_id", userId).maybeSingle(),
     supabase.from("user_course_progress").select("course_version_id,last_active_at,started_at,completed_at").eq("user_id", userId).order("last_active_at", { ascending: false }).limit(1),
     supabase.from("user_lesson_progress").select("lesson_id,status,started_at,completed_at,last_opened_at").eq("user_id", userId),
     supabase.from("journal_entries").select("id", { count: "exact", head: true }).eq("user_id", userId),
@@ -126,8 +126,9 @@ function isCourseCountRequest(message: string) {
 
 export async function POST(request: Request) {
   if (!hasTrustedOrigin(request)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
-  let body: { messages?: unknown };
+  let body: { messages?: unknown; consent?: unknown };
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid request." }, { status: 400 }); }
+  if (body.consent !== true) return NextResponse.json({ error: "Consent is required before sending a message." }, { status: 400 });
   if (!validMessages(body.messages)) return NextResponse.json({ error: "Invalid chat messages." }, { status: 400 });
 
   const supabase = await createSupabaseServerClient();
