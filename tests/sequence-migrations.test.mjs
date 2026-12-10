@@ -29,7 +29,7 @@ test("sequence and publication migrations enforce access on an isolated PostgreS
       create table public.quizzes (id uuid primary key, lesson_id uuid);
       create table public.quiz_questions (id uuid primary key, quiz_id uuid);
       create table public.resources (title text, file_url text, status text, is_published boolean);
-      create table public.mentor_media (id uuid primary key);
+      create table public.mentor_media (id uuid primary key, media_url text not null);
       grant usage on schema public to authenticated, anon;
       grant select on public.courses, public.course_versions, public.chapters, public.lessons, public.course_entitlements to authenticated;
       grant select, insert, update on public.user_lesson_progress to authenticated;

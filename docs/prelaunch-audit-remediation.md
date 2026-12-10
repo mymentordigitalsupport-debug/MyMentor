@@ -71,7 +71,7 @@ git check-ignore -v .next-payment-preview artifacts tests/screenshots
 - [x] Review the Christian audio migration. The local version preserves existing block metadata in an isolated PostgreSQL fixture, but still relies on pre-existing audio track rows and exact title matches. A complete clean-environment restore remains untested; see item 28.
 - [ ] Stage files selectively. Do not use `git add .`.
 
-Earlier reviewed changes are staged, but the latest remediation edits and untested migrations are not all staged. Review the complete worktree again before committing.
+The latest remediation edits passed a clean test-project migration reset and are ready for selective staging on the review branch. Production schema comparison and audio restoration remain separate release checks.
 
 ### 3. Update stale documentation
 
@@ -302,18 +302,18 @@ The primary AI integration sends the user prompt through a URL query string, whi
 
 ### 23. Make account deletion complete and atomic
 
-The current deletion route deletes profiles using the wrong column (`id` instead of `user_id`) and manually covers only part of the user data.
+The old deletion route deleted profiles using the wrong column (`id` instead of `user_id`) and manually covered only part of the user data. The local replacement uses a shared service-role workflow and a transactional preparation function; it has not been deployed.
 
-- [ ] Correct the profile deletion key.
+- [x] Remove the incorrect manual profile deletion; Auth deletion now cascades the profile by `user_id`.
 - [ ] Inventory every user-owned table.
 - Initial live API-schema inventory found user or author identifiers in profiles, journals, mood check-ins, saved insights, course enrollments and progress, lesson progress, attempts, step events and quiz answers, chatbot conversations, thread entries and votes, author applications, articles and reviews, payment requests and proofs, and course entitlements. Check indirect relationships and storage before implementing deletion.
 - [ ] Delete or anonymise journals, moods, saved insights, progress, attempts, quiz answers, chat history, thread posts/votes, author applications/articles, payment records as legally appropriate, and entitlements.
 - [ ] Remove payment-proof, thread-media, avatar, and article-upload objects.
 - [ ] Define exactly which payment records and retention periods are required for accounting, fraud, and legal obligations. The user confirmed necessary records should be retained.
-- [ ] Implement database-side transactional deletion/anonymisation.
-- [ ] Delete the Auth user only after the data operation succeeds.
+- [x] Implement database-side transactional preparation, preserving payment requests, private proofs, audit records, and other members' replies.
+- [x] Delete the Auth user only after database preparation and owned thread/article file cleanup succeed.
 - [ ] Add retry/recovery handling for storage cleanup.
-- [ ] Test with a fully populated account.
+- [ ] Test with a fully populated account. Separate Supabase test accounts passed payment/proof/audit retention, journal, mood, insight, progress, chat, guest identity, article, email-event, thread-reply, and Auth deletion checks. The self-service HTTP route also removed the login, journal, and owned thread/article files. Admin HTTP flow, storage failure retries, and production-schema differences remain untested.
 
 ## Stage 6 — Sequential access and entitlement enforcement
 
@@ -355,7 +355,7 @@ Product decision: enforce strict lesson order. A restrictive-policy migration ha
 
 ### 27. Capture the complete live schema
 
-The repository migrations do not create all live objects. Known gaps include `mentor_media` and `user_course_enrollments`.
+The clean test project initially lacked `mentor_media`, `user_course_enrollments`, and Threads moderation tables. Local migrations now create those objects, but the production schema still needs a full comparison.
 
 - [ ] Link or initialise the Supabase project locally.
 - [ ] Add `supabase/config.toml` where appropriate.
@@ -375,11 +375,11 @@ The repository migrations do not create all live objects. Known gaps include `me
 
 ### 29. Prove clean-environment restoration
 
-- [ ] Create a fresh Supabase test project or local stack.
-- [ ] Run all migrations from zero.
+- [x] Create a separate Supabase test project.
+- [x] Run all migrations from zero in one clean pass on the separate Supabase test project. The first reset exposed persistent Storage buckets; bucket and policy statements were made repeatable. The final reset applied every migration successfully. Production application remains a separate reviewed step.
 - [ ] Load required seed/content/audio metadata.
-- [ ] Run integrity checks for 3 courses, 4 versions, 28 chapters, 210 lessons, 2,730 blocks, and 174 audio tracks.
-- [ ] Confirm all RLS policies using anonymous, member, author, and admin sessions.
+- [ ] Run integrity checks for 3 courses, 4 versions, 28 chapters, 210 lessons, 2,730 blocks, and 174 audio tracks. The separate test project matches the first five counts; it has zero audio tracks and media-library rows because audio import is not reproducible yet.
+- [ ] Confirm all RLS policies using anonymous, member, author, and admin sessions. Test-project member checks passed first-lesson access, locked later lessons and chapters, direct progress-write denial, next-lesson unlock, and anonymous media-metadata denial. Author/admin coverage remains.
 - [ ] Document restore time and procedure.
 
 ## Stage 8 — Automated testing and operations

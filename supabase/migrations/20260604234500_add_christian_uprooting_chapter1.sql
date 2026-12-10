@@ -1,3 +1,11 @@
+alter table course_versions add column if not exists status text not null default 'draft';
+alter table chapters add column if not exists status text not null default 'draft';
+alter table lessons add column if not exists status text not null default 'draft';
+alter table lessons add column if not exists subtitle text;
+alter table lessons add column if not exists lesson_number integer;
+alter table lessons add column if not exists opening_message text;
+alter table lessons add column if not exists encouragement_message text;
+
 do $$
 declare
   base_course_id uuid;
@@ -7,10 +15,20 @@ declare
   lesson2_id uuid;
   lesson3_id uuid;
 begin
+  insert into courses (title, slug, description, is_published, sort_order)
+  values (
+    'Uprooting Drug Abuse',
+    'uprooting-drug-abuse',
+    'A guided recovery course for people and families affected by substance use.',
+    true,
+    1
+  )
+  on conflict (slug) do nothing;
+
   select id
     into base_course_id
   from courses
-  where title = 'Uprooting Drug Abuse'
+  where slug = 'uprooting-drug-abuse'
   limit 1;
 
   if base_course_id is null then

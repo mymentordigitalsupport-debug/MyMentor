@@ -21,3 +21,16 @@ Restore the previous application deployment using the hosting provider. An appli
 ## Environment configuration
 
 `.env.example` lists application settings. The Supabase URL and anonymous key are public browser configuration; `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `CRON_SECRET`, `ELEVENLABS_API_KEY`, and `GROQ_API_KEY` are server-side secrets. Configure `NEXT_PUBLIC_SITE_URL` for the canonical host, `RESEND_FROM_EMAIL` and `ADMIN_NOTIFICATION_EMAIL` for email, and `GROQ_API_KEY` and `ELEVENLABS_VOICE_ID` where those integrations are enabled. Never commit real credentials.
+
+## Separate Supabase test project
+
+The ignored `.env.localtest` contains the test API URL, anonymous key, service-role key, and `SUPABASE_DB_URL`. The migration helper rejects any database URI that does not identify the approved test project. Use the session-pooler URI when the direct IPv6 host is unreachable.
+
+```powershell
+node --env-file=.env.localtest scripts/test-supabase-migrations.mjs dry-run
+node --env-file=.env.localtest scripts/test-supabase-migrations.mjs apply
+node --env-file=.env.localtest tests/remote-supabase-sequence.mjs
+node --env-file=.env.localtest scripts/verify-account-deletion-test.mjs
+```
+
+`reset` drops test-project application data and reruns every migration. Obtain explicit approval before running it. The full chain passed a clean test-project reset on 10 December 2026. The test project currently restores 3 courses, 4 versions, 28 chapters, 210 lessons, and 2,730 blocks, but no audio tracks or media-library rows. Audio metadata and storage restoration remain release blockers.

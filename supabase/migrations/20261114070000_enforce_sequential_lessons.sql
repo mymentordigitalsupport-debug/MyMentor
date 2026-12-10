@@ -1,5 +1,9 @@
 -- Members complete published lessons in order within each chapter.
 
+-- Earlier schema created progress without the fields used by the app and trigger.
+alter table public.user_lesson_progress add column if not exists status text not null default 'not_started';
+alter table public.user_lesson_progress add column if not exists last_opened_at timestamptz;
+
 create or replace function public.validate_sequential_lesson_progress()
 returns trigger
 language plpgsql

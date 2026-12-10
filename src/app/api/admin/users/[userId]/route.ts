@@ -3,6 +3,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { requireAdminSession } from "@/lib/admin/guards";
 import { getAdminUserDetail } from "@/lib/admin/users";
 import { hasTrustedOrigin } from "@/lib/security";
+import { deleteAccountCompletely } from "@/lib/account-deletion";
 
 type PatchPayload =
   | {
@@ -171,25 +172,14 @@ export async function DELETE(
 
   if (userId === actorId) return NextResponse.json({ error: "You cannot delete your own administrator account." }, { status: 400 });
 
-  const [{ data: paymentRows }, { data: threadRows }] = await Promise.all([
-    admin.from("payment_requests").select("payment_proofs(storage_path)").eq("user_id", userId),
-    admin.from("threads_entries").select("media_path").eq("author_id", userId),
-  ]);
+  const target = await admin.auth.admin.getUserById(userId);
+  if (target.error || !target.data.user) return NextResponse.json({ error: "User not found." }, { status: 404 });
 
-  // Published articles must survive account deletion. Transfer ownership to
-  // the administrator performing the deletion; all other user rows cascade.
-  const transfer = await admin.from("article_articles").update({ author_id: actorId, updated_at: new Date().toISOString() }).eq("author_id", userId);
-  if (transfer.error) return NextResponse.json({ error: "Unable to preserve authored articles." }, { status: 500 });
-
-  const { error: authError } = await admin.auth.admin.deleteUser(userId);
-  if (authError) {
-    return NextResponse.json({ error: authError.message }, { status: 500 });
+  try {
+    await deleteAccountCompletely(userId, target.data.user.email ?? null);
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Account deletion failed." }, { status: 500 });
   }
-
-  const proofPaths = (paymentRows ?? []).flatMap((row) => (row.payment_proofs ?? []).map((proof) => proof.storage_path)).filter(Boolean);
-  const threadPaths = (threadRows ?? []).map((row) => row.media_path).filter((value): value is string => Boolean(value));
-  if (proofPaths.length) await admin.storage.from("payment_proofs").remove(proofPaths);
-  if (threadPaths.length) await admin.storage.from("threads_media").remove(threadPaths);
 
   return NextResponse.json({ success: true });
 }

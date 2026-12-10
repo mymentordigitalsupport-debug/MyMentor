@@ -80,10 +80,14 @@ grant execute on function public.thread_reactions(uuid[]) to authenticated;
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('threads_media', 'threads_media', false, 52428800,
-  array['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm']);
+  array['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm'])
+on conflict (id) do nothing;
+drop policy if exists "Members view thread media" on storage.objects;
 create policy "Members view thread media" on storage.objects for select to authenticated
 using (bucket_id = 'threads_media');
+drop policy if exists "Members upload own thread media" on storage.objects;
 create policy "Members upload own thread media" on storage.objects for insert to authenticated
 with check (bucket_id = 'threads_media' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "Members remove own thread media" on storage.objects;
 create policy "Members remove own thread media" on storage.objects for delete to authenticated
 using (bucket_id = 'threads_media' and (storage.foldername(name))[1] = auth.uid()::text);

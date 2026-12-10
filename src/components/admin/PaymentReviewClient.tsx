@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/Card";
 
 type Payment = {
   id: string;
-  user_id: string;
+  user_id: string | null;
   product_code: string;
   amount_cents: number;
   payment_reference: string;
@@ -51,6 +51,10 @@ export function PaymentReviewClient() {
   }, []);
 
   async function review(payment: Payment, action: "approve" | "needs_resubmission" | "reject") {
+    if (!payment.user_id) {
+      setFeedback({ kind: "error", text: "This payment is retained for records only because the account was deleted." });
+      return;
+    }
     if (payment.status !== "under_review" || !payment.proof_url) {
       setFeedback({ kind: "error", text: "This EFT cannot be reviewed until the member submits proof of payment." });
       return;
@@ -110,9 +114,9 @@ export function PaymentReviewClient() {
 }
 
 function PaymentCard({ payment, busy, onReview }: { payment: Payment; busy: string; onReview: (payment: Payment, action: "approve" | "needs_resubmission" | "reject") => Promise<void> }) {
-  return <Card padding="lg"><PaymentSummary payment={payment} />{payment.proof_url ? <a className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-forest underline" href={payment.proof_url} target="_blank" rel="noreferrer"><FileCheck2 className="h-4 w-4" />Open latest proof of payment</a> : <p className="mt-5 flex items-center gap-2 text-sm font-semibold text-red-700"><AlertCircle className="h-4 w-4" />Proof unavailable. Review is blocked.</p>}<div className="mt-6 flex flex-wrap gap-3"><Button onClick={() => void onReview(payment, "approve")} loading={busy === payment.id} disabled={!payment.proof_url || Boolean(busy)}>Approve payment</Button><Button variant="secondary" onClick={() => void onReview(payment, "needs_resubmission")} disabled={!payment.proof_url || Boolean(busy)}>Request new proof</Button><Button variant="danger" onClick={() => void onReview(payment, "reject")} disabled={!payment.proof_url || Boolean(busy)}>Reject payment</Button></div></Card>;
+  return <Card padding="lg"><PaymentSummary payment={payment} />{payment.proof_url ? <a className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-forest underline" href={payment.proof_url} target="_blank" rel="noreferrer"><FileCheck2 className="h-4 w-4" />Open latest proof of payment</a> : <p className="mt-5 flex items-start gap-2 text-sm font-semibold text-red-700"><AlertCircle className="h-4 w-4" />Proof unavailable. Review is blocked.</p>}{!payment.user_id && <p className="mt-4 text-sm text-muted">Account deleted. This record cannot be reviewed further.</p>}<div className="mt-6 flex flex-wrap gap-3"><Button onClick={() => void onReview(payment, "approve")} loading={busy === payment.id} disabled={!payment.user_id || !payment.proof_url || Boolean(busy)}>Approve payment</Button><Button variant="secondary" onClick={() => void onReview(payment, "needs_resubmission")} disabled={!payment.user_id || !payment.proof_url || Boolean(busy)}>Request new proof</Button><Button variant="danger" onClick={() => void onReview(payment, "reject")} disabled={!payment.user_id || !payment.proof_url || Boolean(busy)}>Reject payment</Button></div></Card>;
 }
 
 function PaymentSummary({ payment }: { payment: Payment }) {
-  return <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xl font-semibold text-forest">{productLabel(payment.product_code)} · R{(payment.amount_cents / 100).toFixed(2)}</p><p className="mt-2 text-sm text-muted">User: {payment.user_id}</p><p className="text-sm text-muted">Reference: <strong>{payment.payment_reference}</strong></p><p className="text-sm text-muted">Submitted: {payment.submitted_at ? new Date(payment.submitted_at).toLocaleString("en-ZA") : "Not submitted"}</p></div><span className={`rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide ${payment.status === "approved" ? "bg-emerald-100 text-emerald-800" : payment.status === "rejected" ? "bg-red-100 text-red-800" : "bg-gold/20 text-forest"}`}>{statusLabel(payment.status)}</span></div>;
+  return <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xl font-semibold text-forest">{productLabel(payment.product_code)} · R{(payment.amount_cents / 100).toFixed(2)}</p><p className="mt-2 text-sm text-muted">User: {payment.user_id ?? "Deleted account"}</p><p className="text-sm text-muted">Reference: <strong>{payment.payment_reference}</strong></p><p className="text-sm text-muted">Submitted: {payment.submitted_at ? new Date(payment.submitted_at).toLocaleString("en-ZA") : "Not submitted"}</p></div><span className={`rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide ${payment.status === "approved" ? "bg-emerald-100 text-emerald-800" : payment.status === "rejected" ? "bg-red-100 text-red-800" : "bg-gold/20 text-forest"}`}>{statusLabel(payment.status)}</span></div>;
 }

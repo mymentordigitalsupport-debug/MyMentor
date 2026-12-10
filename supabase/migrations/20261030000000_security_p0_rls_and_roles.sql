@@ -1,6 +1,20 @@
 -- Security P0: close member-data exposure and prevent self-assigned roles.
 -- Apply through the Supabase migration pipeline before deploying the matching app code.
 
+-- Earlier profile setup assumed these live columns already existed. Recreate them
+-- before granting column-specific access so a fresh project can apply the chain.
+alter table public.profiles add column if not exists username text;
+alter table public.profiles add column if not exists avatar_url text;
+alter table public.profiles add column if not exists preferred_guidance_path text not null default 'religious';
+alter table public.profiles add column if not exists display_name_mode text not null default 'real_name';
+alter table public.profiles add column if not exists selected_course_id uuid;
+alter table public.profiles add column if not exists personal_goal text;
+alter table public.profiles add column if not exists mood_baseline text;
+alter table public.profiles add column if not exists onboarding_completed boolean not null default false;
+alter table public.profiles add column if not exists onboarding_step integer not null default 1;
+alter table public.profiles add column if not exists onboarding_completed_at timestamptz;
+alter table public.profiles add column if not exists status text not null default 'active';
+
 -- Policies in the original schema existed without RLS on these tables. Enable RLS
 -- so the policies actually apply to PostgREST/browser requests.
 alter table public.courses enable row level security;
