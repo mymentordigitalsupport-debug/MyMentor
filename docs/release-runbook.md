@@ -34,3 +34,5 @@ node --env-file=.env.localtest scripts/verify-account-deletion-test.mjs
 ```
 
 `reset` drops test-project application data and reruns every migration. Obtain explicit approval before running it. The full chain passed a clean test-project reset on 10 December 2026. The test project currently restores 3 courses, 4 versions, 28 chapters, 210 lessons, and 2,730 blocks, but no audio tracks or media-library rows. Audio metadata and storage restoration remain release blockers.
+
+For a read-only audio inventory, run `node --env-file=.env.local scripts/inspect-audio-state.mjs` against production or substitute `.env.localtest` for the test project. Production currently has 174 attached lesson audio blocks and 175 matched media/track rows; the additional row is the Founder Overview recording.

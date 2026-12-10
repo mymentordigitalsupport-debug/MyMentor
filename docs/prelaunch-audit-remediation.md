@@ -369,7 +369,7 @@ The clean test project initially lacked `mentor_media`, `user_course_enrollments
 - [ ] Add a reproducible migration for Christian attachment.
 - [ ] Add a reproducible migration for Religious attachment.
 - [ ] Decide whether full transcript/alignment JSON belongs in migrations, seed artifacts, or a controlled import process.
-- [ ] Record all 174 media-library rows reproducibly.
+- [ ] Record all 175 media-library rows reproducibly. Production has 174 lesson audio blocks plus one unattached "Founder Overview of Substance Abuse and Addiction" track.
 - [ ] Record storage paths and lesson associations.
 - [ ] Ensure migration filenames are ordered after required schema/content migrations.
 
@@ -378,7 +378,7 @@ The clean test project initially lacked `mentor_media`, `user_course_enrollments
 - [x] Create a separate Supabase test project.
 - [x] Run all migrations from zero in one clean pass on the separate Supabase test project. The first reset exposed persistent Storage buckets; bucket and policy statements were made repeatable. The final reset applied every migration successfully. Production application remains a separate reviewed step.
 - [ ] Load required seed/content/audio metadata.
-- [ ] Run integrity checks for 3 courses, 4 versions, 28 chapters, 210 lessons, 2,730 blocks, and 174 audio tracks. The separate test project matches the first five counts; it has zero audio tracks and media-library rows because audio import is not reproducible yet.
+- [ ] Run integrity checks for 3 courses, 4 versions, 28 chapters, 210 lessons, 2,730 blocks, 174 lesson audio blocks, and 175 media-library/audio-track rows. The separate test project matches the first five counts; it has zero audio tracks and media-library rows because audio import is not reproducible yet.
 - [ ] Confirm all RLS policies using anonymous, member, author, and admin sessions. Test-project member checks passed first-lesson access, locked later lessons and chapters, direct progress-write denial, next-lesson unlock, and anonymous media-metadata denial. Author/admin coverage remains.
 - [ ] Document restore time and procedure.
 
