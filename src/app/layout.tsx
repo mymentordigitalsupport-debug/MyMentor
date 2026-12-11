@@ -52,6 +52,8 @@ export const metadata: Metadata = {
     description:
       "A guided course of healing, reflection, recovery, and personal growth.",
     type: "website",
+    url: PUBLIC_SITE_URL,
+    siteName: "My Mentor",
   },
   twitter: {
     card: "summary",
