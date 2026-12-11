@@ -1,0 +1,6 @@
+import type { Metadata } from "next";
+import { DiscoveryCard, PublicDiscoveryPage } from "@/components/public/PublicDiscoveryPage";
+
+export const metadata: Metadata = { title: "Books by Craig Petersen | My Mentor", description: "Explore My Mentor books and educational material by Craig Petersen.", alternates: { canonical: "/books" } };
+
+export default function BooksPage() { return <PublicDiscoveryPage eyebrow="Books and reading" title="Books for the next step." intro="Craig Petersen’s books support honest reflection, recovery education, family protection, and purposeful growth."><DiscoveryCard title="Uprooting Drug Abuse"><p>The primary completed course and book, focused on understanding addiction and building a durable recovery path.</p></DiscoveryCard><DiscoveryCard title="From Addicts to Leaders"><p>An unfinished sample book about moving from recovery toward responsibility, character, and service. It is not currently offered as a completed course.</p></DiscoveryCard><DiscoveryCard title="Protecting the Next Generation"><p>An unfinished sample book about helping families build safer homes and stronger futures. It is not currently offered as a completed course.</p></DiscoveryCard></PublicDiscoveryPage>; }

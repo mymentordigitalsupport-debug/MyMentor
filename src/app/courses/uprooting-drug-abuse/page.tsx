@@ -1,0 +1,9 @@
+import type { Metadata } from "next";
+import { DiscoveryCard, PublicDiscoveryPage } from "@/components/public/PublicDiscoveryPage";
+import { PUBLIC_SITE_URL } from "@/lib/public-site";
+
+export const metadata: Metadata = { title: "Uprooting Drug Abuse Course | My Mentor", description: "Public overview of My Mentor’s Uprooting Drug Abuse recovery course by Craig Petersen.", alternates: { canonical: "/courses/uprooting-drug-abuse" } };
+
+const courseData = JSON.stringify({ "@context": "https://schema.org", "@type": "Course", name: "Uprooting Drug Abuse", description: "A guided recovery course exploring addiction, identity, responsibility, spiritual growth, and restoration.", provider: { "@type": "Organization", name: "My Mentor", url: PUBLIC_SITE_URL }, author: { "@type": "Person", name: "Craig Petersen", url: `${PUBLIC_SITE_URL}/about#creator` }, url: `${PUBLIC_SITE_URL}/courses/uprooting-drug-abuse` }).replace(/</g, "\\u003c");
+
+export default function UprootingCoursePage() { return <><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: courseData }} /><PublicDiscoveryPage eyebrow="Available course" title="Uprooting Drug Abuse" intro="A biblical and practical framework for understanding addiction, breaking destructive patterns, and restoring people."><DiscoveryCard title="What it covers"><p>The course moves through 11 chapters and 87 lessons covering identity, bondage, urges, boundaries, secrecy, routine, restitution, pressure, thought patterns, conviction, and service.</p></DiscoveryCard><DiscoveryCard title="Start your journey"><p>Course access is available through the member platform after payment confirmation.</p><p className="mt-5"><a className="font-semibold underline" href="/register">Create an account →</a></p></DiscoveryCard></PublicDiscoveryPage></>; }
