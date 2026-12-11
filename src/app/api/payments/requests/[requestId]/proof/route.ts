@@ -11,8 +11,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ req
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
-  const { data: payment } = await supabase.from("payment_requests").select("id,status").eq("id", requestId).eq("user_id", user.id).maybeSingle();
+  const { data: payment, error: paymentError } = await supabase.from("payment_requests").select("id,status").eq("id", requestId).eq("user_id", user.id).maybeSingle();
+  if (paymentError) return NextResponse.json({ error: "Unable to verify this payment request." }, { status: 500 });
   if (!payment || !["pending", "needs_resubmission"].includes(payment.status)) return NextResponse.json({ error: "This payment request cannot receive proof." }, { status: 400 });
+
+  // Older deployments may not have the PayFast migration yet; those rows are EFT requests.
+  const { data: providerData, error: providerError } = await supabase.from("payment_requests").select("provider").eq("id", requestId).eq("user_id", user.id).maybeSingle();
+  if (providerError && providerError.code !== "42703") return NextResponse.json({ error: "Unable to verify this payment request." }, { status: 500 });
+  if (providerData && providerData.provider !== "eft") return NextResponse.json({ error: "This payment request cannot receive proof." }, { status: 400 });
   const formData = await request.formData();
   const file = formData.get("file");
   if (!(file instanceof File) || !MIME_TYPES.has(file.type) || file.size <= 0 || file.size > 5 * 1024 * 1024) return NextResponse.json({ error: "Upload a JPG, PNG, or WebP image up to 5 MB." }, { status: 400 });

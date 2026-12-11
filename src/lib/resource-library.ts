@@ -82,15 +82,15 @@ export async function getStoredResourceFiles(): Promise<StoredResourceFile[]> {
   }));
 }
 
-async function resolveResourceUrl(admin: NonNullable<ReturnType<typeof createSupabaseAdminClient>>, value: string) {
-  if (/^https?:\/\//i.test(value)) return value;
-  const { data } = await admin.storage.from(BUCKET).createSignedUrl(value, SIGNED_URL_TTL_SECONDS);
+async function resolveResourceUrl(admin: NonNullable<ReturnType<typeof createSupabaseAdminClient>>, value: string, download = false) {
+  if (/^https?:\/\//i.test(value)) return download ? null : value;
+  const { data } = await admin.storage.from(BUCKET).createSignedUrl(value, SIGNED_URL_TTL_SECONDS, download ? { download: true } : undefined);
   return data?.signedUrl ?? null;
 }
 
 export async function getMemberResources(canAccessBooks = false): Promise<Resource[]> {
   const admin = createSupabaseAdminClient();
-  if (!admin) return [];
+  if (!admin) throw new Error("Resource service is unavailable.");
 
   const { data, error } = await admin
     .from("resources")
@@ -99,14 +99,22 @@ export async function getMemberResources(canAccessBooks = false): Promise<Resour
     .in("category", ["book", "reading", "worksheet", "support"])
     .order("sort_order", { ascending: true });
 
-  const databaseResources: Resource[] = error ? [] : (await Promise.all((data ?? []).map(async (resource): Promise<Resource | null> => {
+  if (error) {
+    console.error("[resources] published resource query failed", { code: error.code });
+    throw new Error("Resources could not be loaded.");
+  }
+  const databaseResources: Resource[] = (await Promise.all((data ?? []).map(async (resource): Promise<Resource | null> => {
     if (!resource.file_url) return null;
-    const url = await resolveResourceUrl(admin, resource.file_url);
     const category = memberCategory(resource.title, resource.category);
     const isBook = category === "book";
-    return url && (!isBook || canAccessBooks)
-      ? { id: resource.id, title: resource.title, category, description: resource.description, url, is_published: resource.is_published, sort_order: resource.sort_order, created_at: resource.created_at, updated_at: resource.updated_at }
-      : { id: resource.id, title: resource.title, category, description: resource.description, url: null, is_published: resource.is_published, sort_order: resource.sort_order, created_at: resource.created_at, updated_at: resource.updated_at };
+    const allowed = !isBook || canAccessBooks;
+    const [url, downloadUrl] = allowed
+      ? await Promise.all([
+        resolveResourceUrl(admin, resource.file_url),
+        isBook ? resolveResourceUrl(admin, resource.file_url, true) : Promise.resolve(null),
+      ])
+      : [null, null];
+    return { id: resource.id, title: resource.title, category, description: resource.description, url, downloadUrl, is_published: resource.is_published, sort_order: resource.sort_order, created_at: resource.created_at, updated_at: resource.updated_at };
   }))).filter((resource): resource is Resource => resource !== null);
   return databaseResources;
 }

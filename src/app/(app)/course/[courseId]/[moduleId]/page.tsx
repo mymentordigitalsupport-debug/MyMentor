@@ -9,6 +9,7 @@ import type { Metadata } from "next";
 import { PaperPin, PaperSurface } from "@/components/threads/ThreadPaper";
 import styles from "@/components/threads/ThreadsCommunity.module.css";
 import { getBlockedChapterId } from "@/lib/chapter-sequencing";
+import { hasPublishedCourseVersion } from "@/lib/published-course";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +44,7 @@ export default async function ChapterPage({ params }: Props) {
     .single();
 
   if (!mod) notFound();
+  if (!await hasPublishedCourseVersion(supabase, mod.course_version_id, courseId)) notFound();
 
   const blockedChapterId = await getBlockedChapterId(
     supabase,

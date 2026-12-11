@@ -8,7 +8,7 @@ export async function GET() {
   if (role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const admin = createSupabaseAdminClient();
   if (!admin) return NextResponse.json({ error: "Supabase is not configured." }, { status: 503 });
-  const { data, error } = await admin.from("payment_requests").select("id,user_id,product_code,amount_cents,payment_reference,status,user_note,admin_note,submitted_at,created_at,updated_at,payment_proofs(id,storage_path,original_filename,mime_type,file_size,created_at)").order("created_at", { ascending: false });
+  const { data, error } = await admin.from("payment_requests").select("id,user_id,provider,product_code,amount_cents,payment_reference,status,user_note,admin_note,submitted_at,created_at,updated_at,payment_proofs(id,storage_path,original_filename,mime_type,file_size,created_at)").order("created_at", { ascending: false });
   if (error) return NextResponse.json({ error: "Unable to load payments." }, { status: 500 });
   const rows = await Promise.all((data ?? []).map(async (row) => {
     const proofs = Array.isArray(row.payment_proofs) ? [...row.payment_proofs].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)) : [];

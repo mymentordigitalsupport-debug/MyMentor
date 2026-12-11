@@ -102,14 +102,21 @@ export async function middleware(request: NextRequest) {
 
   let role: string | null = null;
   let disabled = false;
+  let hasPaidAccess = false;
+  let onboardingCompleted = false;
   if (user) {
-    const { data: profile } = await supabase
+    const [{ data: profile }, { data: entitlement }] = await Promise.all([
+      supabase
       .from("profiles")
-      .select("role,status")
+      .select("role,status,onboarding_completed")
       .eq("user_id", user.id)
-      .maybeSingle();
+      .maybeSingle(),
+      supabase.from("course_entitlements").select("id").eq("user_id", user.id).eq("active", true).limit(1).maybeSingle(),
+    ]);
     disabled = ["paused", "blocked", "suspended", "disabled", "anonymized"].includes(profile?.status ?? "");
     role = disabled ? null : profile?.role ?? (user.app_metadata?.role as string | undefined) ?? null;
+    hasPaidAccess = Boolean(entitlement);
+    onboardingCompleted = Boolean(profile?.onboarding_completed);
   }
 
   if (user && disabled) {
@@ -129,7 +136,7 @@ export async function middleware(request: NextRequest) {
     if (nextParam.startsWith("/author") && role === "author") return redirectForRequest(request, "/author");
     if (role === "admin") return redirectForRequest(request, "/admin");
     if (role === "author") return redirectForRequest(request, "/author");
-    return redirectForRequest(request, "/today");
+    return redirectForRequest(request, !onboardingCompleted ? "/onboarding" : !hasPaidAccess ? "/payments" : "/today");
   }
 
   // Redirect unauthenticated users away from protected routes
@@ -149,6 +156,16 @@ export async function middleware(request: NextRequest) {
 
   if (user && isAuthorPath(pathname) && role !== "author") {
     return redirectForRequest(request, role === "admin" ? "/admin" : "/today");
+  }
+
+  const paymentGatedRoutes = ["/today", "/course", "/journey", "/journal", "/progress", "/resources", "/threads"];
+  const isMemberRoute = role !== "admin" && role !== "author";
+  const isPaymentGatedRoute = paymentGatedRoutes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+  if (user && isMemberRoute && !onboardingCompleted && (isPaymentGatedRoute || pathname === "/payments")) {
+    return redirectForRequest(request, "/onboarding");
+  }
+  if (user && isMemberRoute && !hasPaidAccess && isPaymentGatedRoute) {
+    return redirectForRequest(request, "/payments?notice=complete-payment");
   }
 
   return response;

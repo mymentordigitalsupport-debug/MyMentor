@@ -8,13 +8,14 @@ import styles from "./PaymentPageClient.module.css";
 
 type ProductCode = "chapter_1" | "full_course" | "full_course_upgrade";
 type AccessLevel = "chapter_1" | "full_course" | null;
-type RequestRow = { id: string; product_code: ProductCode; amount_cents: number; payment_reference: string; status: string; admin_note: string | null; payment_proofs?: { id: string }[] };
+type RequestRow = { id: string; product_code: ProductCode; provider: "eft" | "payfast"; amount_cents: number; payment_reference: string; status: string; admin_note: string | null; payment_proofs?: { id: string }[] };
+type Checkout = { action: string; fields: Record<string, string> };
 type Bank = { bank_name: string; account_holder: string; account_number: string; branch_code: string | null; instructions: string | null } | null;
 type Notice = { text: string; kind: "success" | "error" } | null;
 
 const initialPlans = [
   { code: "chapter_1" as const, number: "01", title: "Start with chapter one", price: "R29", detail: "A gentle first step. Explore the opening chapter before deciding what comes next.", action: "Choose chapter one", icon: Leaf },
-  { code: "full_course" as const, number: "02", title: "The complete journey", price: "R79", detail: "All chapters, lessons, and reflections. One simple payment, at your pace.", action: "Choose full course", icon: Heart },
+  { code: "full_course" as const, number: "02", title: "The complete journey", price: "R79", detail: "All chapters, lessons, and reflections, plus the full course PDF and two mini book PDFs.", action: "Choose full course", icon: Heart },
 ];
 const ACTIVE_STATUSES = new Set(["pending", "under_review", "needs_resubmission"]);
 const CANCELLABLE_STATUSES = new Set(["pending", "needs_resubmission"]);
@@ -29,18 +30,21 @@ export function PaymentPageClient() {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [startingPlan, setStartingPlan] = useState<ProductCode | null>(null);
+  const [startingMethod, setStartingMethod] = useState<"eft" | "payfast" | null>(null);
+  const [payfastAvailable, setPayfastAvailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<Notice>(null);
   const [accessLevel, setAccessLevel] = useState<AccessLevel>(null);
   const [onboardingCompleted, setOnboardingCompleted] = useState(true);
   const paymentId = payment?.id;
   const paymentStatus = payment?.status;
+  const paymentProvider = payment?.provider;
   const paymentDetailsRef = useRef<HTMLElement | null>(null);
   const history = requests.filter((row) => !ACTIVE_STATUSES.has(row.status));
   const plans = accessLevel === "chapter_1"
     ? [
         { ...initialPlans[0], unlocked: true },
-        { code: "full_course_upgrade" as const, number: "02", title: "Complete your journey", price: "R50", detail: "You have already paid R29. Pay the remaining R50 to unlock every chapter, lesson, and reflection.", action: "Upgrade for R50", icon: Heart, unlocked: false },
+        { code: "full_course_upgrade" as const, number: "02", title: "Complete your journey", price: "R50", detail: "You have already paid R29. Pay the remaining R50 to unlock the full course PDF, two mini book PDFs, and every lesson.", action: "Upgrade for R50", icon: Heart, unlocked: false },
       ]
     : initialPlans.map((plan) => ({ ...plan, unlocked: accessLevel === "full_course" }));
 
@@ -54,6 +58,7 @@ export function PaymentPageClient() {
       setBank(body.bank ?? null);
       setAccessLevel(body.accessLevel === "chapter_1" || body.accessLevel === "full_course" ? body.accessLevel : null);
       setOnboardingCompleted(Boolean(body.onboardingCompleted));
+      setPayfastAvailable(Boolean(body.payfastAvailable));
     } catch (error) {
       setNotice({ text: error instanceof Error ? error.message : "Unable to load payment details.", kind: "error" });
     } finally {
@@ -62,10 +67,15 @@ export function PaymentPageClient() {
   }
   useEffect(() => { void load(); }, []);
   useEffect(() => {
-    if (!paymentId || paymentStatus !== "under_review") return;
-    const interval = window.setInterval(() => { void load(); }, 15_000);
+    const result = new URLSearchParams(window.location.search).get("payfast");
+    if (result === "returned") setNotice({ text: "PayFast checkout returned. We will unlock access after PayFast confirms payment. Refresh to check status.", kind: "success" });
+    if (result === "cancelled") setNotice({ text: "PayFast checkout closed. Check that no charge occurred before cancelling the request or choosing EFT.", kind: "error" });
+  }, []);
+  useEffect(() => {
+    if (!paymentId || (paymentStatus !== "under_review" && !(paymentProvider === "payfast" && paymentStatus === "pending"))) return;
+    const interval = window.setInterval(() => { void load(); }, paymentProvider === "payfast" ? 5_000 : 15_000);
     return () => window.clearInterval(interval);
-  }, [paymentId, paymentStatus]);
+  }, [paymentId, paymentStatus, paymentProvider]);
   useEffect(() => {
     if (accessLevel && !onboardingCompleted) router.replace("/onboarding");
   }, [accessLevel, onboardingCompleted, router]);
@@ -74,22 +84,42 @@ export function PaymentPageClient() {
     paymentDetailsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [paymentId]);
 
-  async function start(productCode: ProductCode) {
-    if (busy || payment) return;
-    setBusy(true); setStartingPlan(productCode); setNotice(null);
+  function submitCheckout(checkout: Checkout) {
+    const action = new URL(checkout.action);
+    if (action.protocol !== "https:" || !["sandbox.payfast.co.za", "www.payfast.co.za"].includes(action.hostname) || action.pathname !== "/eng/process") {
+      throw new Error("Invalid PayFast checkout address.");
+    }
+    const form = document.createElement("form");
+    form.method = "POST"; form.action = checkout.action; form.style.display = "none";
+    for (const [name, value] of Object.entries(checkout.fields)) {
+      const input = document.createElement("input");
+      input.type = "hidden"; input.name = name; input.value = value;
+      form.append(input);
+    }
+    document.body.append(form);
+    form.submit();
+  }
+
+  async function start(productCode: ProductCode, method: "eft" | "payfast") {
+    if (busy || (payment && !(method === "payfast" && payment.provider === "payfast" && payment.product_code === productCode && payment.status === "pending"))) return;
+    setBusy(true); setStartingPlan(productCode); setStartingMethod(method); setNotice(null);
     try {
-      const response = await fetch("/api/payments/requests", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productCode }) });
+      const response = await fetch("/api/payments/requests", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productCode, method }) });
       const body = await response.json();
       if (!response.ok) {
         if (body.payment) await load();
         throw new Error(body.error || "Unable to start your payment request.");
       }
-      setPayment(body.payment); setBank(body.bank); setFile(null);
+      setPayment(body.payment); setBank(body.bank ?? null); setFile(null);
       setRequests((current) => [body.payment, ...current.filter((row) => row.id !== body.payment.id)]);
+      if (method === "payfast") {
+        if (!body.checkout) throw new Error("PayFast checkout is unavailable.");
+        submitCheckout(body.checkout as Checkout);
+      }
     } catch (error) {
       setNotice({ text: error instanceof Error ? error.message : "Unable to start your payment request.", kind: "error" });
     } finally {
-      setBusy(false); setStartingPlan(null);
+      setBusy(false); setStartingPlan(null); setStartingMethod(null);
     }
   }
 
@@ -149,8 +179,8 @@ export function PaymentPageClient() {
         <div className={styles.heroCopy}>
           <p className={styles.eyebrow}><span />YOUR NEXT CHAPTER<span /></p>
           <h1 id="payment-title">A little step.<br /><span>A lot of <em>possibility.</em></span></h1>
-          <p className={styles.heroDescription}>Choose the way you’d like to begin. Pay by EFT, share your proof, and we’ll open your learning space once your payment is confirmed.</p>
-          <div className={styles.heroPromise}><ShieldCheck size={17} /> One choice at a time <span /> Checked by a real person</div>
+          <p className={styles.heroDescription}>Choose EFT or PayFast. Course access opens after your payment is confirmed.</p>
+          <div className={styles.heroPromise}><ShieldCheck size={17} /> One choice at a time <span /> Secure confirmation</div>
         </div>
         <aside className={styles.heroNote} aria-label="Our promise to you">
           <PaperSurface seed={13} /><PaperPin className={styles.heroPin} />
@@ -173,15 +203,27 @@ export function PaymentPageClient() {
             {index === 0 ? <PaperPin className={styles.planPin} /> : <PaperTape className={styles.planTape} />}
             <div className={styles.planTop}><span>{plan.number} / THE PATH</span><Icon size={22} strokeWidth={1.6} aria-hidden="true" /></div>
             <h3>{plan.title}</h3><p className={styles.planDetail}>{plan.detail}</p>
-            <div className={styles.planBottom}><div className={styles.price}>{plan.price}<small>.00</small></div><span>one-time EFT</span></div>
-            {chosen ? <div className={styles.chosen}><CheckCircle2 size={17} /> Your current choice</div> : <button type="button" className={styles.chooseButton} onClick={() => void start(plan.code)} disabled={busy || Boolean(payment) || loading}>{startingPlan === plan.code ? "Setting up…" : payment ? "Cancel current request to switch" : plan.action}<ArrowRight size={18} aria-hidden="true" /></button>}
+            <div className={styles.planBottom}><div className={styles.price}>{plan.price}<small>.00</small></div><span>one-time payment</span></div>
+            {chosen ? <div className={styles.chosen}><CheckCircle2 size={17} /> {payment.provider === "payfast" ? "PayFast request pending" : "Your EFT choice"}</div> : <div className={styles.methodActions}><button type="button" className={styles.chooseButton} onClick={() => void start(plan.code, "eft")} disabled={busy || Boolean(payment) || loading}>{startingPlan === plan.code && startingMethod === "eft" ? "Setting up…" : "Pay by EFT"}<ArrowRight size={18} aria-hidden="true" /></button><button type="button" className={styles.chooseButton} onClick={() => void start(plan.code, "payfast")} disabled={busy || Boolean(payment) || loading || !payfastAvailable} title={!payfastAvailable ? "PayFast setup is pending" : undefined}>{startingPlan === plan.code && startingMethod === "payfast" ? "Opening…" : payfastAvailable ? "Pay with PayFast" : "PayFast coming soon"}<CreditCard size={18} aria-hidden="true" /></button></div>}
           </article>;
         })}
       </section>
 
       {notice && <div className={styles.notice} data-kind={notice.kind} role={notice.kind === "error" ? "alert" : "status"}>{notice.kind === "error" ? <Info size={18} /> : <CheckCircle2 size={18} />}{notice.text}</div>}
 
-      {payment && <section ref={paymentDetailsRef} id="eft-instructions" className={styles.paymentSection} aria-label="Your EFT instructions">
+      {payment?.provider === "payfast" && <section ref={paymentDetailsRef} className={styles.paymentSection} aria-label="Your PayFast payment">
+        <div className={styles.paymentPaper}>
+          <PaperSurface seed={31} /><PaperTape className={styles.paymentTape} />
+          <div className={styles.paymentHeader}><div><p className={styles.sectionEyebrow}>YOUR PAYMENT REQUEST</p><h2>Pay securely with PayFast</h2><p>{labelFor(payment.product_code)} · {money(payment.amount_cents)}</p></div></div>
+          <div className={styles.referenceBox}><div><span>YOUR UNIQUE REFERENCE</span><strong>{payment.payment_reference}</strong></div></div>
+          <p className={styles.payfastExplanation}>PayFast handles the payment. We unlock your access only after its secure confirmation reaches us.</p>
+          <button type="button" className={styles.submitButton} onClick={() => void start(payment.product_code, "payfast")} disabled={busy || !payfastAvailable}>{busy ? "Opening PayFast…" : "Continue to PayFast"}<ArrowRight size={18} /></button>
+          {CANCELLABLE_STATUSES.has(payment.status) && <button type="button" className={styles.payfastCancel} onClick={() => void cancelPayment()} disabled={busy}>Cancel this request and choose EFT</button>}
+        </div>
+        <aside className={styles.nextSteps}><PaperSurface seed={42} warm /><PaperPin className={styles.stepsPin} /><p className={styles.sectionEyebrow}>WHAT HAPPENS NEXT</p><h3>Payment confirmation</h3><ol><li><span>1</span><p>Complete your payment on PayFast.</p></li><li><span>2</span><p>PayFast sends a secure confirmation to My Mentor.</p></li><li><span>3</span><p>Your course access unlocks automatically.</p></li></ol></aside>
+      </section>}
+
+      {payment?.provider === "eft" && <section ref={paymentDetailsRef} id="eft-instructions" className={styles.paymentSection} aria-label="Your EFT instructions">
         <div className={styles.paymentPaper}>
           <PaperSurface seed={31} /><PaperTape className={styles.paymentTape} />
           <div className={styles.paymentHeader}><div><p className={styles.sectionEyebrow}>YOUR PAYMENT REQUEST</p><h2>{payment.status === "under_review" ? "We’re checking your EFT" : payment.status === "needs_resubmission" ? "A new proof is needed" : "Make your EFT"}</h2><p>{labelFor(payment.product_code)} · {money(payment.amount_cents)}</p></div>{CANCELLABLE_STATUSES.has(payment.status) && <button type="button" className={styles.cancel} onClick={() => void cancelPayment()} disabled={busy} aria-label="Cancel this payment request and choose another option" title="Cancel and choose another option"><X size={21} /></button>}</div>
@@ -193,7 +235,7 @@ export function PaymentPageClient() {
         <aside className={styles.nextSteps}><PaperSurface seed={42} warm /><PaperPin className={styles.stepsPin} /><p className={styles.sectionEyebrow}>WHAT HAPPENS NEXT</p><h3>A human checks every payment.</h3><ol><li><span>1</span><p>Send the exact amount using your unique reference.</p></li><li><span>2</span><p>Upload a clear screenshot or proof of payment.</p></li><li><span>3</span><p>We confirm the deposit, then unlock your access.</p></li></ol><div className={styles.safeNote}><LockKeyhole size={17} /> Your proof is kept private.</div></aside>
       </section>}
 
-      {history.length > 0 && <section className={styles.history} aria-label="Previous payment requests"><div className={styles.historyHeading}><h2>Earlier requests</h2><span>{history.length} {history.length === 1 ? "request" : "requests"}</span></div><div className={styles.historyList}>{history.map((row) => <article key={row.id}><div className={styles.historyIcon}>{row.status === "approved" ? <Check size={18} /> : <CreditCard size={18} />}</div><div><strong>{labelFor(row.product_code)} · {money(row.amount_cents)}</strong><p>Reference {row.payment_reference}</p>{row.admin_note && <p>{row.admin_note}</p>}</div><span className={styles.status} data-status={row.status}>{row.status.replaceAll("_", " ")}</span></article>)}</div></section>}
+      {history.length > 0 && <section className={styles.history} aria-label="Previous payment requests"><div className={styles.historyHeading}><h2>Earlier requests</h2><span>{history.length} {history.length === 1 ? "request" : "requests"}</span></div><div className={styles.historyList}>{history.map((row) => <article key={row.id}><div className={styles.historyIcon}>{row.status === "approved" ? <Check size={18} /> : <CreditCard size={18} />}</div><div><strong>{labelFor(row.product_code)} · {money(row.amount_cents)} · {row.provider === "payfast" ? "PayFast" : "EFT"}</strong><p>Reference {row.payment_reference}</p>{row.admin_note && <p>{row.admin_note}</p>}</div><span className={styles.status} data-status={row.status}>{row.status.replaceAll("_", " ")}</span></article>)}</div></section>}
       <p className={styles.bottomMessage}><Heart size={15} /> A new beginning, one step at a time.</p>
     </div>
   </div>;

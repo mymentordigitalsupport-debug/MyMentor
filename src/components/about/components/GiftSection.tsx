@@ -1,3 +1,4 @@
+import Image from "next/image";
 import React from 'react';
 
 interface GiftSectionProps {
@@ -35,7 +36,7 @@ export const GiftSection: React.FC<GiftSectionProps> = () => {
 
               <div className="relative z-10 flex min-h-[310px] items-center justify-center sm:min-h-[440px] lg:min-h-[620px]">
                 <div className="absolute bottom-[10%] h-8 w-[72%] rounded-[100%] bg-[#9F8A61]/35 blur-xl" aria-hidden="true" />
-                <img
+                <Image width={1024} height={1536} sizes="(max-width: 640px) 82vw, 410px"
                   src="/assets/images/books/Uprooting drug abuse.png"
                   alt="Uprooting Drug Abuse book cover"
                   className="relative z-10 block h-auto w-[min(82%,410px)] select-none object-contain drop-shadow-[0_26px_20px_rgba(49,37,21,0.30)]"

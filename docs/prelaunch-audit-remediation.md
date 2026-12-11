@@ -13,7 +13,7 @@ This roadmap is ordered from the easiest fixes to the hardest. Complete the rele
 - Production build passes.
 - TypeScript passes.
 - ESLint passes with warnings.
-- All 17 email templates pass validation.
+- All 16 app and 2 Supabase Auth email templates pass validation.
 - Production dependency audit reports zero known vulnerabilities.
 - Public mobile smoke tests pass at 390 px.
 - The About page passes responsive checks from 320 px through 1024 px.
@@ -69,7 +69,7 @@ git check-ignore -v .next-payment-preview artifacts tests/screenshots
 - [x] Review the lesson-audio route. It is tracked and checks authentication and entitlement; sequence enforcement remains open in item 25. Suffix byte ranges are handled incorrectly and need correction.
 - [x] Review chapter-sequencing changes. Course pages check earlier chapters, but the legacy journey lesson route does not. The database trigger only enforces order within a chapter; audio also bypasses sequencing. See items 24–26.
 - [x] Review the Christian audio migration. The local version preserves existing block metadata in an isolated PostgreSQL fixture, but still relies on pre-existing audio track rows and exact title matches. A complete clean-environment restore remains untested; see item 28.
-- [ ] Stage files selectively. Do not use `git add .`.
+- [x] Stage files selectively. The reviewed worktree changes were staged by explicit path; no commit or push was made.
 
 The latest remediation edits passed a clean test-project migration reset and are ready for selective staging on the review branch. Production schema comparison and audio restoration remain separate release checks.
 
@@ -86,7 +86,9 @@ The latest remediation edits passed a clean test-project migration reset and are
 - [x] Remove unused `commenterCookie`.
 - [x] Remove unused `Sparkles` and `FileText` imports.
 - [x] Resolve the two missing `payment` hook dependencies in `PaymentPageClient`.
-- [ ] Review `<img>` warnings and use `next/image` where it materially improves loading.
+- [x] Review `<img>` warnings and use `next/image` where it materially improves loading.
+  - 11 December 2026: converted book covers, founder portraits, and chat avatars to sized `next/image` components. Responsive covers and portraits now request appropriate image sizes instead of full multi-megabyte originals.
+  - Retained native images for upload previews, dynamic external article/community images, and small thread demo avatars; remote sources need a deliberate host policy before optimization. ESLint passes with 10 remaining image warnings; TypeScript passes.
 - [x] Replace deprecated `next lint` with the ESLint CLI. The legacy ESLint config still needs migration before ESLint 10.
 
 ## Stage 2 — Public content and product consistency
@@ -127,42 +129,43 @@ Choose one action for each:
 - attach the intended file; or
 - mark the resource as draft/unpublished.
 
-Product decision: unpublish these five placeholders until files are available. Migration `20261208000002_unpublish_empty_resources.sql` passed an isolated PostgreSQL fixture; test against a full Supabase schema before application.
+Product decision: unpublish these five placeholders until files are available. Migration `20261208000002_unpublish_empty_resources.sql` passed an isolated PostgreSQL fixture and the complete migration chain in the separate Supabase test project. Production application remains pending.
 
 ### 7. Align pricing language with delivered access
 
 The R29 product currently provides Chapter 1 course access. The About page describes it as a book teaser. The R79 product provides full course access and signed access to all three book files.
 
 - [x] R29 provides Chapter 1 course access; it is not a promised downloadable teaser.
-- [ ] Verify all About-page pricing copy against current entitlements. R29 wording has been corrected; R79 downloads still need verification.
-- [ ] Update payment-page copy to match.
-- [ ] If a teaser download is promised, add the teaser file and entitlement logic.
-- [ ] Confirm R79 grants all three book downloads and the complete course.
-- Storage check: all three published book records point to files present in the resources bucket. Full-course resource code permits book downloads; an authenticated purchase/access test is still required.
-- [ ] Add explicit digital-product and refund wording.
+- [x] Align About-page pricing copy: R29 is Chapter 1; R79 is the full course plus the three available book downloads, including two unfinished book samples.
+- [x] Update payment-page copy to match, including the R50 upgrade.
+- [x] No separate R29 teaser download is promised. The two mini book PDFs are included with R79 full access or the R50 full-access upgrade, alongside the full Uprooting Drug Abuse PDF.
+- [x] Confirm R79 grants all three book downloads and the complete course. The payment products grant a full-course entitlement; the resources page uses that active entitlement to unlock all three books.
+- Storage check: all three published PDFs exist in the private production resources bucket. Signed download URLs returned successful attachment responses. An authenticated full-access QA member saw all three download links on the local resources page. A real R79 checkout and a Chapter 1-only denial check remain in end-to-end acceptance testing.
+- The resources page now offers explicit PDF downloads to members with an active full-course entitlement. Preview and download links are signed server-side; locked members receive neither link.
+- [x] Add explicit digital-product and refund wording. Legal review remains open in item 21.
 
 ### 8. Resolve published placeholder lessons
 
-Thirty-six published lessons still contain empty video blocks:
+The audit found 36 unfinished lessons with empty video blocks:
 
 - From Addicts to Leaders: 21 lessons
 - Protecting the Next Generation: 15 lessons
 
-Registration currently marks both books as coming soon, but their courses and versions remain published in the database.
+Registration marks both books as coming soon. Uprooting Drug Abuse is the only available course.
 
-- [ ] Unpublish those versions until media is ready; or
-- [ ] add the intended audio/video content; or
-- [ ] formally treat them as reading-only lessons and remove empty media blocks.
-- [ ] Ensure public availability, registration availability, and database publication status agree.
+- [x] Unpublish both unfinished courses, versions, chapters, and lessons in the separate test project and production. The 21 and 15 lesson records remain intact as drafts.
+- [x] Keep the two mini book PDFs published as resources for members with full access.
+- [x] Restrict member course pages and direct URLs to published courses and versions. Local authenticated checks saw the draft course URLs render the 404 page.
+- [ ] Verify the deployed site uses the new route guards after the next approved deployment.
 
-Product decision: From Addicts to Leaders and Protecting the Next Generation are unfinished book samples, not courses. Keep them unavailable as courses; retain their current book downloads for paying members. Both courses and versions were still published on review. Migration `20261208000001_unpublish_sample_courses.sql` passed an isolated PostgreSQL fixture; test against a full Supabase schema before application.
+Product decision: From Addicts to Leaders and Protecting the Next Generation are unfinished mini books, not courses. Their private PDF downloads remain part of full access. The production publication flags were updated directly on 10 December 2026 after the test project passed; migrations `20261208000001_unpublish_sample_courses.sql` and `20261210000005_unpublish_sample_lessons.sql` remain idempotent for the next migration release.
 
 ### 9. Remove or populate empty public features
 
-- [ ] Decide whether Articles should launch with zero articles.
-- [ ] Decide whether Threads should launch empty.
-- [ ] Decide whether the certificate “Coming soon” UI should remain visible.
-- [ ] Confirm the product does not promise standalone quiz records; quizzes currently exist as 630 embedded lesson blocks while the `quizzes` and `quiz_questions` tables are empty.
+- [x] Keep Articles visible with its existing empty state until articles are published. Product decision confirmed.
+- [x] Keep Threads visible with its existing empty state until conversations begin. Product decision confirmed.
+- [x] Keep the certificate “Coming soon” card visible on the About page. Product decision confirmed.
+- [x] Confirm the product does not promise standalone quiz records. Quizzes are embedded lesson blocks; the admin quiz view reads those blocks and member answers.
 
 ### 10. Fix canonical host consistency
 
@@ -214,6 +217,8 @@ Several source files display corrupted punctuation such as `Weâ€™ll`, `Â·
 - [ ] Correct affected database records through a migration.
 - [ ] Verify rendered payment, course, email, and admin text.
 
+Current source scan found one corrupted phrase in the historical Christian content migration (`deceptionâ€™s power`). Do not edit an already-applied migration in place; correct the stored value in a new migration after identifying the exact record. Other apparent punctuation corruption from unqualified PowerShell `Get-Content` was terminal decoding, not source content.
+
 ## Stage 4 — Security hardening
 
 ### 15. Restrict anonymous media metadata
@@ -225,7 +230,7 @@ Anonymous users can query `mentor_media` rows, including media titles and storag
 - [ ] Confirm the lesson-audio API remains the only audio delivery path.
 - [ ] Repeat anonymous RLS checks after migration.
 
-Product decision: restrict anonymous audio metadata. Migration `20261208000004_restrict_anonymous_media_metadata.sql` passed an isolated PostgreSQL privilege check; it has not been applied or tested against the full live schema.
+Product decision: restrict anonymous audio metadata. Migration `20261208000004_restrict_anonymous_media_metadata.sql` passed an isolated PostgreSQL privilege check and the complete migration chain in the separate Supabase test project. Anonymous test-project checks passed; production application remains pending.
 
 ### 16. Add trusted-origin protection consistently
 
@@ -321,7 +326,7 @@ The old deletion route deleted profiles using the wrong column (`id` instead of 
 
 The current trigger checks only earlier lessons inside the same chapter. A client can attempt to write progress into a later chapter directly through Supabase.
 
-An updated migration passed isolated PostgreSQL fixture checks for chapter boundaries, unpublished lessons, inserts, and updates. It has not been tested against the full Supabase schema or applied to production.
+An updated migration passed isolated PostgreSQL fixture checks for chapter boundaries, unpublished lessons, inserts, and updates. It was applied in the separate Supabase test project, where member sequence checks passed. Production application remains pending.
 
 - [ ] Extend the trigger to require all published lessons in every earlier published chapter.
 - [ ] Reject progress writes for unpublished or unrelated lessons.
@@ -344,7 +349,7 @@ Full-course entitlement currently permits reading all entitled lesson blocks eve
 
 Live QA confirmed the new full-access test account, with zero progress records, can directly read 13 content blocks from a later chapter. The page and audio fixes do not close this direct database access path.
 
-Product decision: enforce strict lesson order. A restrictive-policy migration has been drafted for blocks, reflection prompts, pause cards, quizzes, and quiz questions. Block access passed isolated PostgreSQL fixture checks for member and admin roles; review other content paths and test all policies against a full Supabase schema before use.
+Product decision: enforce strict lesson order. A restrictive-policy migration for blocks, reflection prompts, pause cards, quizzes, and quiz questions passed isolated PostgreSQL checks and was applied in the separate Supabase test project. Member direct-access checks passed; author/admin and other content paths still need coverage before production use.
 
 - [ ] Decide whether locks are a navigation rule or a strict content-security rule.
 - [ ] If strict, encode sequence in RLS or move locked-content reads behind server APIs.
@@ -355,7 +360,7 @@ Product decision: enforce strict lesson order. A restrictive-policy migration ha
 
 ### 27. Capture the complete live schema
 
-The clean test project initially lacked `mentor_media`, `user_course_enrollments`, and Threads moderation tables. Local migrations now create those objects, but the production schema still needs a full comparison.
+The clean test project initially lacked `mentor_media`, `user_course_enrollments`, and Threads moderation tables. Local migrations now create those objects, but the production schema still needs a full comparison. A read-only migration dry run on 10 December 2026 reported the separate test database up to date.
 
 - [ ] Link or initialise the Supabase project locally.
 - [ ] Add `supabase/config.toml` where appropriate.
@@ -378,6 +383,7 @@ The clean test project initially lacked `mentor_media`, `user_course_enrollments
 - [x] Create a separate Supabase test project.
 - [x] Run all migrations from zero in one clean pass on the separate Supabase test project. The first reset exposed persistent Storage buckets; bucket and policy statements were made repeatable. The final reset applied every migration successfully. Production application remains a separate reviewed step.
 - [ ] Load required seed/content/audio metadata.
+- [x] Copy the three private book PDFs and their published resource records into the separate test project. Signed downloads returned attachment responses; the unpaid test QA member sees three locked book cards and zero download links.
 - [ ] Run integrity checks for 3 courses, 4 versions, 28 chapters, 210 lessons, 2,730 blocks, 174 lesson audio blocks, and 175 media-library/audio-track rows. The separate test project matches the first five counts; it has zero audio tracks and media-library rows because audio import is not reproducible yet.
 - [ ] Confirm all RLS policies using anonymous, member, author, and admin sessions. Test-project member checks passed first-lesson access, locked later lessons and chapters, direct progress-write denial, next-lesson unlock, and anonymous media-metadata denial. Author/admin coverage remains.
 - [ ] Document restore time and procedure.
@@ -386,13 +392,14 @@ The clean test project initially lacked `mentor_media`, `user_course_enrollments
 
 ### 30. Repair authenticated QA credentials
 
-Authenticated browser testing is blocked because the member QA credentials are stale.
+Dedicated QA credentials are available; broader authenticated browser coverage remains open.
 
 - [x] Create or repair a dedicated QA member. The supplied test account was created and sign-in verified.
 - [x] Keep credentials outside Git. Test credentials are in the ignored local QA file.
 - [ ] Grant controlled Chapter 1/full-course test states.
 - Full-course access was granted to the dedicated QA member for both guidance paths without a payment record and verified through that member's authenticated session. A separate Chapter 1 state still needs testing.
 - [ ] Rerun the member responsive suite.
+- A separate test-project QA member (`theov2@gmail.com`) was created with no paid entitlement so the purchase flow can be tested. Login and profile were verified; its credentials are in the ignored local QA file. Real PayFast sandbox checkout still needs merchant credentials and a public HTTPS callback.
 
 ### 31. Add critical end-to-end tests
 
@@ -422,6 +429,8 @@ Authenticated browser testing is blocked because the member QA credentials are s
 - [ ] Run migration validation.
 - [ ] Run dependency audit and secret scanning.
 - [ ] Prevent deployment when required checks fail.
+
+Local checks on 10 December 2026: production build, TypeScript (during build), ESLint (0 errors, 21 image warnings), 16 release tests, 16 app and 2 Auth email templates, and `npm audit --audit-level=high` (0 vulnerabilities) passed. The GitHub workflow still needs its first remote run.
 
 ### 33. Add error monitoring and operational alerts
 

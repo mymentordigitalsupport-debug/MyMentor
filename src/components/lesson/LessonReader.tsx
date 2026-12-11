@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import type { BlockType } from "@/types";
 import { CommunityTexture, PaperPin, PaperSurface } from "@/components/threads/ThreadPaper";
 import styles from "@/components/threads/ThreadsCommunity.module.css";
+import "./lesson-theme.css";
 
 type LessonContentBlockRow = {
   id: string;
@@ -157,7 +158,7 @@ export function LessonReader({
   }
 
   return (
-    <div className={styles.community} style={{ "--community-grain": `url(#${textureId}-grain)`, "--community-fibres": `url(#${textureId}-fibres)` } as CSSProperties}>
+    <div data-lesson-reader className={styles.community} style={{ "--community-grain": `url(#${textureId}-grain)`, "--community-fibres": `url(#${textureId}-fibres)` } as CSSProperties}>
       <CommunityTexture id={textureId} />
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 py-6">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -236,7 +237,7 @@ export function LessonReader({
                     />
                   </div>
                 ) : (
-                  <div className="rounded-[6px] border border-[#dadccf] bg-white/70 p-1 shadow-[0_12px_30px_-26px_rgba(31,42,36,0.18)]">
+                  <div data-lesson-content className="rounded-[6px] border border-[#dadccf] bg-white/70 p-1 shadow-[0_12px_30px_-26px_rgba(31,42,36,0.18)]">
                     <LessonBlock
                       blockId={currentBlock.id}
                       blockType={currentBlock.block_type as BlockType}

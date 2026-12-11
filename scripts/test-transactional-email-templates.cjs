@@ -15,7 +15,7 @@ const values = {
 };
 
 const files = fs.readdirSync(directory).filter((file) => file.endsWith(".html"));
-if (files.length !== 15) throw new Error(`Expected 15 app email templates, found ${files.length}.`);
+if (files.length !== 16) throw new Error(`Expected 16 app email templates, found ${files.length}.`);
 for (const file of files) {
   let html = fs.readFileSync(path.join(directory, file), "utf8");
   const unknown = [...html.matchAll(/\{\{([a-z_]+)\}\}/g)].map((match) => match[1]).filter((key) => !(key in values));
@@ -27,6 +27,7 @@ for (const file of files) {
   if (noActionFiles.has(file) && /href=/.test(html)) throw new Error(`${file} links to an unavailable action.`);
   if (!html.includes("My Mentor") || !html.includes("#173a2a") || !html.includes("#f6f3e9")) throw new Error(`${file} lacks the shared brand shell.`);
   if (file.startsWith("mymentor-payment-") && !html.includes("MM-TEST123")) throw new Error(`${file} lacks the payment reference.`);
+  if (file === "mymentor-payfast-approved.html" && (!html.includes("MM-TEST123") || !html.includes("now active"))) throw new Error(`${file} lacks PayFast confirmation details.`);
   const requiredCopy = {
     "mymentor-author-application-received.html": ["awaiting review", "cannot access the author dashboard"],
     "mymentor-author-application-declined.html": ["cannot approve", "Test feedback", "hello@mymentor.digital"],
@@ -50,4 +51,4 @@ for (const file of authFiles) {
   if (file === "reset-password.html" && !html.includes('token_hash={{ .TokenHash }}&amp;type=recovery')) throw new Error(`${file} lacks the recovery token link.`);
   if (!html.includes("#173a2a") || !html.includes("#f6f3e9")) throw new Error(`${file} lacks the shared brand shell.`);
 }
-console.log("15 app and 2 Supabase Auth email templates validated.");
+console.log("16 app and 2 Supabase Auth email templates validated.");

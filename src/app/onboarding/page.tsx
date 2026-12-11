@@ -22,36 +22,26 @@ export default async function OnboardingPage() {
   }
 
   const admin = createSupabaseAdminClient();
-  if (!admin) redirect("/payments");
+  if (!admin) redirect("/login");
 
-  const { data: entitlements, error: entitlementError } = await admin
-    .from("course_entitlements")
-    .select("course_version_id,access_level")
-    .eq("user_id", user.id)
-    .eq("active", true)
-    .limit(10);
-
-  if (entitlementError) throw entitlementError;
-  const entitlement = entitlements?.find((item) => item.access_level === "full_course") ?? entitlements?.[0];
-  if (!entitlement) {
-    redirect("/payments");
-  }
-
-  const [{ data: profile, error: profileError }, { data: version, error: versionError }] = await Promise.all([
-    supabase
-    .from("profiles")
-    .select("display_name,username,anonymous_name,is_anonymous,personal_goal,mood_baseline,onboarding_completed")
-    .eq("user_id", user.id)
-    .maybeSingle(),
-    admin.from("course_versions").select("id,course_id,title,guidance_path").eq("id", entitlement.course_version_id).single(),
+  const [{ data: profile, error: profileError }, { data: entitlements, error: entitlementError }] = await Promise.all([
+    supabase.from("profiles")
+      .select("display_name,username,anonymous_name,is_anonymous,personal_goal,mood_baseline,onboarding_completed,selected_course_id,preferred_guidance_path")
+      .eq("user_id", user.id).maybeSingle(),
+    admin.from("course_entitlements").select("course_version_id,access_level")
+      .eq("user_id", user.id).eq("active", true).limit(10),
   ]);
-
   if (profileError || !profile) throw profileError ?? new Error("Member profile not found.");
-  if (versionError || !version) throw versionError ?? new Error("Approved course version not found.");
+  if (entitlementError) throw entitlementError;
+  const entitlement = entitlements?.find((item) => item.access_level === "full_course") ?? entitlements?.[0] ?? null;
+  if (profile.onboarding_completed) redirect(entitlement ? "/today" : "/payments");
 
-  if (profile.onboarding_completed) {
-    redirect("/today");
-  }
+  const guidancePath = profile.preferred_guidance_path === "christian" ? "christian" : "religious";
+  const versionQuery = admin.from("course_versions").select("id,course_id,title,guidance_path");
+  const { data: version, error: versionError } = entitlement
+    ? await versionQuery.eq("id", entitlement.course_version_id).maybeSingle()
+    : await versionQuery.eq("course_id", profile.selected_course_id ?? "").eq("guidance_path", guidancePath).eq("status", "published").maybeSingle();
+  if (versionError || !version) throw versionError ?? new Error("Approved course version not found.");
 
   const { data: course, error: courseError } = await admin.from("courses").select("title").eq("id", version.course_id).single();
   if (courseError || !course) throw courseError ?? new Error("Approved course not found.");
@@ -61,7 +51,8 @@ export default async function OnboardingPage() {
     versionId: version.id,
     title: course.title,
     guidancePath: version.guidance_path as GuidancePath,
-    accessLevel: entitlement.access_level as OnboardingJourney["accessLevel"],
+    accessLevel: (entitlement?.access_level as OnboardingJourney["accessLevel"]) ?? null,
+    hasPaidAccess: Boolean(entitlement),
   };
   const initialProfile: OnboardingProfile = {
     displayName: profile.username || profile.display_name || user.email?.split("@")[0] || "",

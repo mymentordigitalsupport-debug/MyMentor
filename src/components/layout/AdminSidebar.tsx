@@ -28,7 +28,7 @@ const ADMIN_NAV = [
   { href: "/admin/chapters", label: "Chapters", icon: FileStack },
   { href: "/admin/lessons", label: "Lessons", icon: BookOpenText },
   { href: "/admin/users", label: "Users", icon: Users },
-  { href: "/admin/payments", label: "EFT Payments", icon: WalletCards },
+  { href: "/admin/payments", label: "Payments", icon: WalletCards },
   { href: "/admin/payments/settings", label: "Bank Settings", icon: WalletCards },
   { href: "/admin/articles", label: "Articles", icon: Newspaper },
   { href: "/admin/threads", label: "Threads", icon: MessageSquare },

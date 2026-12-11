@@ -4,6 +4,7 @@ import { LessonReader } from "@/components/lesson/LessonReader";
 import { PageTransition } from "@/components/ui/PageTransition";
 import { getBlockedLessonId } from "@/lib/lesson-sequencing";
 import { getBlockedChapterId } from "@/lib/chapter-sequencing";
+import { hasPublishedCourseVersion } from "@/lib/published-course";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
@@ -38,6 +39,7 @@ export default async function LessonPage({ params }: Props) {
     .eq("id", chapterId)
     .single();
   if (!chapter?.course_version_id) notFound();
+  if (!await hasPublishedCourseVersion(supabase, chapter.course_version_id, courseId)) notFound();
   const { data: entitlement } = await supabase
     .from("course_entitlements")
     .select("id, access_level, chapter_id")
@@ -53,6 +55,7 @@ export default async function LessonPage({ params }: Props) {
     .from("lessons")
     .select("id, title, subtitle, estimated_minutes, chapter_id")
     .eq("id", lessonId)
+    .eq("is_published", true)
     .single();
 
   if (!lesson || lesson.chapter_id !== chapterId) notFound();

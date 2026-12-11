@@ -12,8 +12,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ req
   if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   const admin = createSupabaseAdminClient();
   if (!admin) return NextResponse.json({ error: "Payment service is unavailable." }, { status: 503 });
-  const { data: payment } = await admin.from("payment_requests").select("id,user_id,status,reviewed_at").eq("id", requestId).eq("user_id", user.id).maybeSingle();
+  const { data: payment, error: paymentError } = await admin.from("payment_requests").select("id,user_id,status,reviewed_at").eq("id", requestId).eq("user_id", user.id).maybeSingle();
+  if (paymentError) return NextResponse.json({ error: "Unable to verify this payment request." }, { status: 500 });
   if (!payment || !["pending", "needs_resubmission"].includes(payment.status)) return NextResponse.json({ error: "This payment request cannot be submitted." }, { status: 409 });
+  const { data: providerData, error: providerError } = await admin.from("payment_requests").select("provider").eq("id", requestId).eq("user_id", user.id).maybeSingle();
+  if (providerError && providerError.code !== "42703") return NextResponse.json({ error: "Unable to verify this payment request." }, { status: 500 });
+  if (providerData && providerData.provider !== "eft") return NextResponse.json({ error: "This payment request cannot be submitted." }, { status: 409 });
   let proofQuery = admin.from("payment_proofs").select("id,created_at").eq("payment_request_id", requestId).eq("user_id", user.id).order("created_at", { ascending: false }).limit(1);
   if (payment.status === "needs_resubmission" && payment.reviewed_at) proofQuery = proofQuery.gt("created_at", payment.reviewed_at);
   const { data: proof } = await proofQuery.maybeSingle();

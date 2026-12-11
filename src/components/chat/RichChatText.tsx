@@ -10,8 +10,10 @@ const COLORS = {
 } as const;
 
 function inline(value: string): ReactNode[] {
-  const pattern = /(\*\*[^*]+\*\*|__[^_]+__|~~[^~]+~~|`[^`]+`|https?:\/\/[^\s]+|\/(?:about|articles|register|login|authors-register|authors-login)(?:#[\w-]+)?|\[color=(?:forest|sage|gold|rose|muted)\][\s\S]*?\[\/color\])/g;
+  const pattern = /(\[[^\]\n]+\]\((?:\/(?!\/)[^\s)]*|https?:\/\/[^\s)]+)\)|\*\*[^*]+\*\*|__[^_]+__|~~[^~]+~~|`[^`]+`|https?:\/\/[^\s<>()]+|(?<![\w:])\/(?:#[\w-]+|[a-z][\w/-]*(?:#[\w-]+)?|(?=[\s),.!?]|$))|\[color=(?:forest|sage|gold|rose|muted)\][\s\S]*?\[\/color\])/gi;
   return value.split(pattern).filter(Boolean).map((part, index) => {
+    const markdownLink = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+    if (markdownLink) return <Link key={index} href={markdownLink[2]} className="font-medium text-[#456441] underline decoration-[#a9bd9e] underline-offset-2 hover:text-[#25412f]">{markdownLink[1]}</Link>;
     if (part.startsWith("**") && part.endsWith("**")) return <strong key={index} className="font-semibold">{part.slice(2, -2)}</strong>;
     if (part.startsWith("__") && part.endsWith("__")) return <span key={index} className="underline decoration-[#8ca881] decoration-2 underline-offset-2">{part.slice(2, -2)}</span>;
     if (part.startsWith("~~") && part.endsWith("~~")) return <span key={index} className="line-through decoration-[#a86a72]">{part.slice(2, -2)}</span>;

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import React from 'react';
 import { motion } from 'framer-motion';
 
@@ -22,7 +23,7 @@ function LearnBook({ className }: { className: string }) {
   return (
     <div className={`relative select-none ${className}`} style={{ perspective: '1200px' }}>
       <motion.div animate={{ y: [0, -7, 0] }} transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }} className="relative mx-auto w-[230px] xs:w-[270px] sm:w-[350px] md:w-[400px]">
-        <img src={books[1].src} alt="Uprooting Drug Abuse book cover" className="block h-auto w-full select-none object-contain drop-shadow-[0_24px_22px_rgba(35,22,12,0.28)]" loading="lazy" draggable={false} />
+        <Image width={1024} height={1536} sizes="(max-width: 640px) 270px, 400px" src={books[1].src} alt="Uprooting Drug Abuse book cover" className="block h-auto w-full select-none object-contain drop-shadow-[0_24px_22px_rgba(35,22,12,0.28)]" loading="lazy" draggable={false} />
       </motion.div>
     </div>
   );
@@ -36,7 +37,7 @@ function StaticBookGroup({ className = '' }: { className?: string }) {
         {books.map((book) => (
           <div key={book.id} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ zIndex: book.zIndex }}>
             <div className="w-[clamp(245px,42vw,390px)]" style={{ transform: book.transform, transformStyle: 'preserve-3d', filter: book.zIndex === 3 ? 'drop-shadow(0 32px 24px rgba(35, 22, 12, 0.34))' : 'drop-shadow(0 20px 16px rgba(35, 22, 12, 0.22))' }}>
-              <img src={book.src} alt={book.title} className="block h-auto w-full select-none object-contain" loading={book.zIndex === 3 ? 'eager' : 'lazy'} draggable={false} />
+              <Image width={1024} height={1536} sizes="(max-width: 640px) 245px, 390px" src={book.src} alt={book.title} className="block h-auto w-full select-none object-contain" loading={book.zIndex === 3 ? 'eager' : 'lazy'} draggable={false} />
             </div>
           </div>
         ))}

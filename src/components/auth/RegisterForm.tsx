@@ -182,7 +182,7 @@ export function RegisterForm() {
       }).eq("user_id", data.user.id);
       await fetch("/api/auth/member-welcome", { method: "POST" }).catch(() => undefined);
       toast.success("Account Created!", "Your account has been created successfully. Welcome!");
-      router.push("/payments");
+      router.push("/onboarding");
       router.refresh();
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unable to create your account right now. Please try again.";
@@ -296,9 +296,10 @@ export function RegisterForm() {
               <p>We process your account and learning data to provide MyMentor.</p>
               <button type="button" className="signup-text-button" aria-expanded={showPopiaDetails} aria-controls="signup-popia-details" onClick={() => setShowPopiaDetails((shown) => !shown)}>{showPopiaDetails ? "Close privacy notice" : "Read the POPIA notice"}</button>
               {showPopiaDetails && <div id="signup-popia-details" className="signup-notice-details">
-                <p>By creating an account, you acknowledge that My Mentor will store and process your account information and profile settings, and any content you choose to add while using the app, such as progress, journal entries, mood check-ins, and saved insights.</p>
-                <p>We use essential cookies and session data to sign you in, keep your session active, and make the app work correctly.</p>
-                <p>Our database is hosted in Singapore. We use reasonable safeguards to protect your personal information.</p>
+                <p>Craig Petersen, contactable at mymentordigitalsupport@gmail.com, operates My Mentor and is responsible for the personal information described here. We collect your email and account details, profile choices, and information you choose to add, including course activity, journal entries, mood check-ins, saved insights, community posts, and payment records or proof.</p>
+                <p>We use this information to create and secure your account, provide learning and community features, process payments, respond to requests, prevent fraud, and meet legal obligations. Account and service data is needed to provide the service; if you do not provide it, some features may not work. Journal, mood, and community content is optional.</p>
+                <p>We use essential cookies and session data to sign you in and keep your session active. Our database is hosted in Singapore. Some service providers may process information in other countries, subject to applicable transfer safeguards. We use access controls and other reasonable safeguards; no online service can promise absolute security.</p>
+                <p>You may request access to, correction of, or deletion of your personal information, or object where the law allows. Some payment records may need to be retained. Contact mymentordigitalsupport@gmail.com. You may also complain to the <a href="https://inforegulator.org.za/" target="_blank" rel="noreferrer" className="underline">Information Regulator</a>.</p>
                 <Link href="/privacy" target="_blank" rel="noopener noreferrer">Full privacy policy <ArrowRight size={12} aria-hidden="true" /></Link>
               </div>}
             </div>

@@ -1,0 +1,31 @@
+/* Keep lesson content readable without changing the public or light themes. */
+[data-member-theme="dark"] [data-lesson-reader] {
+  --text: #e7eee3;
+  --forest: #d4e5c8;
+  --muted: #b8c6b4;
+  --cream: #202e24;
+  --mist: #485b4b;
+  --sage: #a5c493;
+  --gold: #dec78e;
+  --success: #a6d59b;
+  --danger: #ffb4ac;
+  color: var(--text);
+}
+[data-member-theme="dark"] [data-lesson-reader] [data-lesson-content],
+[data-member-theme="dark"] [data-lesson-reader] [class~="bg-white/70"] {
+  background: #1b291f !important;
+  border-color: #4b6050 !important;
+}
+[data-member-theme="dark"] [data-lesson-reader] .border-t {
+  border-color: #4b6050;
+}
+[data-member-theme="dark"] [data-lesson-reader] audio {
+  color-scheme: dark;
+}
+[data-member-theme="dark"] [data-lesson-reader] button:disabled {
+  opacity: .8;
+}
+[data-member-theme="dark"] [data-lesson-reader] :is(button,a,textarea):focus-visible {
+  outline: 2px solid #b8d69f;
+  outline-offset: 3px;
+}

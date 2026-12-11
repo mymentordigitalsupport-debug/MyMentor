@@ -106,7 +106,7 @@ export default async function CoursePage() {
       ? "religious"
       : ((profileGuidancePath as "christian" | "religious" | null) ?? "religious");
   const courseVersionSelect =
-    "id, guidance_path, title, description, course_id, courses(id, title, description, status)";
+    "id, guidance_path, title, description, course_id, courses!inner(id, title, description, status, is_published)";
 
   const courseProgressStartedAt = Date.now();
   const [{ data: recentCourseProgress }, { data: recentEnrollments }, { data: guidedCourseVersions }] = await Promise.all([
@@ -116,6 +116,8 @@ export default async function CoursePage() {
       .from("course_versions")
       .select(courseVersionSelect)
       .eq("guidance_path", guidancePath)
+      .eq("status", "published")
+      .eq("courses.is_published", true)
       .eq("course_id", profile?.selected_course_id ?? ""),
   ]);
   if (process.env.NODE_ENV !== "production") {
@@ -138,6 +140,8 @@ export default async function CoursePage() {
           .from("course_versions")
           .select(courseVersionSelect)
           .eq("id", recentCourseVersionId)
+          .eq("status", "published")
+          .eq("courses.is_published", true)
           .maybeSingle()
           .then((result) => result.data as CourseVersionRow | null))
       : null;
@@ -154,6 +158,8 @@ export default async function CoursePage() {
           .from("course_versions")
           .select(courseVersionSelect)
           .eq("guidance_path", guidancePath)
+          .eq("status", "published")
+          .eq("courses.is_published", true)
           .then((result) => result.data ?? [])) as CourseVersionRow[]);
 
   const activeCourseVersion =

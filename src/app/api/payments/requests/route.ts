@@ -4,6 +4,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { hasTrustedOrigin } from "@/lib/security";
 import { isPaymentProduct } from "@/lib/payments";
 import { notifyPaymentChange } from "@/lib/payment-email";
+import { createPayfastCheckout, getPayfastConfig } from "@/lib/payfast";
 
 type AccessLevel = "chapter_1" | "full_course" | null;
 
@@ -30,7 +31,8 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   const { data, error } = await supabase.from("payment_requests").select("id,product_code,amount_cents,payment_reference,status,admin_note,submitted_at,created_at,updated_at,payment_proofs(id,storage_path,created_at)").eq("user_id", user.id).order("created_at", { ascending: false });
   if (error) return NextResponse.json({ error: "Unable to load payment requests." }, { status: 500 });
-  const activePayment = (data ?? []).find((row) => ["pending", "under_review", "needs_resubmission"].includes(row.status)) ?? null;
+  const requests = (data ?? []).map((row) => ({ ...row, provider: "eft" as const }));
+  const activePayment = requests.find((row) => ["pending", "under_review", "needs_resubmission"].includes(row.status)) ?? null;
   const admin = createSupabaseAdminClient();
   let bank = null;
   let accessLevel: AccessLevel = null;
@@ -54,11 +56,12 @@ export async function GET() {
     }
   }
   return NextResponse.json({
-    requests: data ?? [],
+    requests,
     activePayment,
     bank,
     accessLevel,
     onboardingCompleted,
+    payfastAvailable: Boolean(getPayfastConfig()),
   });
 }
 
@@ -67,17 +70,24 @@ export async function POST(request: Request) {
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
-  const body = await request.json().catch(() => null) as { productCode?: unknown } | null;
+  const body = await request.json().catch(() => null) as { productCode?: unknown; method?: unknown } | null;
   if (!isPaymentProduct(body?.productCode)) return NextResponse.json({ error: "Choose a valid payment product." }, { status: 400 });
+  const method = body?.method === "payfast" ? "payfast" : body?.method === "eft" || body?.method === undefined ? "eft" : null;
+  if (!method) return NextResponse.json({ error: "Choose a valid payment method." }, { status: 400 });
+  const payfast = method === "payfast" ? getPayfastConfig() : null;
+  if (method === "payfast" && !payfast) return NextResponse.json({ error: "PayFast is not configured yet." }, { status: 503 });
   const { data: activeRequest } = await supabase
     .from("payment_requests")
-    .select("id,payment_reference,status")
+    .select("id,product_code,amount_cents,payment_reference,status")
     .eq("user_id", user.id)
     .in("status", ["pending", "under_review", "needs_resubmission"])
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
   if (activeRequest) {
+    if (method === "payfast" && activeRequest.status === "pending" && activeRequest.product_code === body.productCode && payfast) {
+      return NextResponse.json({ payment: activeRequest, checkout: createPayfastCheckout(payfast, activeRequest, user.email ?? null) });
+    }
     return NextResponse.json({
       error: `You already have a ${activeRequest.status.replaceAll("_", " ")} payment request (${activeRequest.payment_reference}). Complete or wait for this request first.`,
       payment: activeRequest,
@@ -120,12 +130,21 @@ export async function POST(request: Request) {
     if (!chapterId) return NextResponse.json({ error: "Chapter 1 is not available yet." }, { status: 409 });
   }
   const reference = `MM-${crypto.randomUUID().replaceAll("-", "").slice(0, 10).toUpperCase()}`;
-  const { data: settings } = await admin.from("payment_settings").select("bank_name,account_holder,account_number,branch_code,instructions").eq("is_active", true).maybeSingle();
-  if (!settings?.bank_name || !settings.account_holder || !settings.account_number) {
+  const { data: settings } = method === "eft" ? await admin.from("payment_settings").select("bank_name,account_holder,account_number,branch_code,instructions").eq("is_active", true).maybeSingle() : { data: null };
+  if (method === "eft" && (!settings?.bank_name || !settings.account_holder || !settings.account_number)) {
     return NextResponse.json({ error: "EFT payments are temporarily unavailable. Please try again later." }, { status: 503 });
   }
-  const { data: payment, error } = await supabase.from("payment_requests").insert({ user_id: user.id, product_code: product.code, course_version_id: selectedVersion.id, chapter_id: chapterId, amount_cents: product.amount_cents, payment_reference: reference, status: "pending" }).select("id,product_code,amount_cents,payment_reference,status").single();
-  if (error || !payment) return NextResponse.json({ error: "Unable to start payment request." }, { status: 500 });
-  await notifyPaymentChange(admin, payment.id, "paymentRequestCreated");
-  return NextResponse.json({ payment, bank: settings ?? null }, { status: 201 });
+  const row = { user_id: user.id, product_code: product.code, course_version_id: selectedVersion.id, chapter_id: chapterId, amount_cents: product.amount_cents, payment_reference: reference, status: "pending" };
+  const insertRow = method === "payfast" ? { ...row, provider: "payfast" } : row;
+  const { data: payment, error } = await admin.from("payment_requests")
+    .insert(insertRow as typeof row)
+    .select("id,product_code,amount_cents,payment_reference,status")
+    .single();
+  if (error || !payment) {
+    console.error("[payments] request creation failed", { userId: user.id, method, code: error?.code ?? "NO_ROW" });
+    return NextResponse.json({ error: "Unable to start payment request. Please try again or contact support." }, { status: 500 });
+  }
+  const paymentWithProvider = { ...payment, provider: method };
+  if (method === "eft") await notifyPaymentChange(admin, payment.id, "paymentRequestCreated");
+  return NextResponse.json({ payment: paymentWithProvider, bank: settings ?? null, ...(payfast ? { checkout: createPayfastCheckout(payfast, paymentWithProvider, user.email ?? null) } : {}) }, { status: 201 });
 }

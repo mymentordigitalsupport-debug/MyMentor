@@ -17,7 +17,8 @@ export type OnboardingJourney = {
   versionId: string;
   title: string;
   guidancePath: GuidancePath;
-  accessLevel: "chapter_1" | "full_course";
+  accessLevel: "chapter_1" | "full_course" | null;
+  hasPaidAccess: boolean;
 };
 
 export type OnboardingProfile = {
@@ -115,7 +116,7 @@ export function OnboardingShell({ journey, profile }: Props) {
         });
         if (moodError) throw moodError;
       }
-      router.replace("/today");
+      router.replace(journey.hasPaidAccess ? "/today" : "/payments");
       router.refresh();
     } catch {
       setError("We couldn’t save your details. Please try again.");
@@ -123,7 +124,7 @@ export function OnboardingShell({ journey, profile }: Props) {
     }
   }
 
-  const accessLabel = journey.accessLevel === "full_course" ? "Full course access" : "Chapter 1 access";
+  const accessLabel = journey.accessLevel === "full_course" ? "Full course access" : journey.accessLevel === "chapter_1" ? "Chapter 1 access" : "Choose access after setup";
   const guidanceLabel = guidancePath === "christian" ? "Christian guidance" : "Religious guidance";
 
   return <main className={styles.root}>
@@ -212,7 +213,7 @@ export function OnboardingShell({ journey, profile }: Props) {
                 <Image src={MOOD_IMAGES[item.value]} alt="" width={68} height={68} className={styles.moodImage} aria-hidden="true" />
                 {item.label}
               </button>)}</div>
-              <div className={styles.finalNote}><Sparkles size={20} /><p>One step at a time is enough. Your course is ready whenever you are.</p></div>
+              <div className={styles.finalNote}><Sparkles size={20} /><p>{journey.hasPaidAccess ? "One step at a time is enough. Your course is ready whenever you are." : "Next, choose your access and payment method. Your course opens after payment is confirmed."}</p></div>
             </>}
           </motion.div></AnimatePresence>
 
@@ -220,7 +221,7 @@ export function OnboardingShell({ journey, profile }: Props) {
           <div className={styles.actions}>
             {step > 0 && <button type="button" className={styles.back} onClick={() => moveTo(step - 1)} disabled={saving}><ArrowLeft size={17} />Back</button>}
             <button type="button" className={styles.next} onClick={step === STEPS.length - 1 ? () => void finish() : step === 1 ? () => void continueWithGuidance() : () => moveTo(step + 1)} disabled={saving || (step === 2 && !isAnonymous && !displayName.trim())}>
-              {saving ? "Saving…" : step === STEPS.length - 1 ? "Enter my journey" : step === 0 ? "Let’s begin" : "Continue"}<ArrowRight size={18} />
+              {saving ? "Saving…" : step === STEPS.length - 1 ? journey.hasPaidAccess ? "Enter my journey" : "Continue to payment" : step === 0 ? "Let’s begin" : "Continue"}<ArrowRight size={18} />
             </button>
           </div>
         </div>

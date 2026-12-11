@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import React, { useRef, useState } from "react";
 import { ReadAlongText } from "@/components/ui/read-along-text";
 import InkReveal from "@/components/ui/ink-reveal";
@@ -67,7 +68,7 @@ export const AuthorSection: React.FC<AuthorSectionProps> = () => {
           <InkReveal imageSrc="/assets/images/books/Uprooting drug abuse.png" maskColor="#FAF0E3" brushSize={120} lifetime={1200} />
           <div className="pointer-events-none absolute bottom-[7%] right-[4%] z-10 h-[77%] w-[72%] border border-[#b4965b] sm:right-[8%]" aria-hidden="true" />
           <div className="pointer-events-none absolute bottom-[2%] right-[0%] z-10 h-[72%] w-[74%] border-l-[10px] border-t-[10px] border-[#31533a]/90 sm:right-[4%]" aria-hidden="true" />
-          <img src="/about/Professional Portrait Cutout.png" alt="Craig Petersen — Founder of MY MENTOR" className="relative z-20 block h-full w-auto max-w-full object-contain object-bottom" loading="lazy" draggable={false} />
+          <Image width={1254} height={1254} sizes="(max-width: 640px) 340px, 560px" src="/about/Professional Portrait Cutout.png" alt="Craig Petersen — Founder of MY MENTOR" className="relative z-20 block h-full w-auto max-w-full object-contain object-bottom" loading="lazy" draggable={false} />
         </div>
       </div>
     </section>

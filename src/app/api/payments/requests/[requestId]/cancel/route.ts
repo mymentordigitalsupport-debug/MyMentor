@@ -16,7 +16,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ req
 
   const { data: payment, error: paymentError } = await admin
     .from("payment_requests")
-    .select("id,user_id,status")
+    .select("id,user_id,status,provider")
     .eq("id", requestId)
     .eq("user_id", user.id)
     .maybeSingle();
@@ -45,7 +45,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ req
     note: "Cancelled by member.",
   });
 
-  await notifyPaymentChange(admin, cancelled.id, "paymentCancelled");
+  if (payment.provider === "eft") await notifyPaymentChange(admin, cancelled.id, "paymentCancelled");
 
   return NextResponse.json({ payment: cancelled });
 }

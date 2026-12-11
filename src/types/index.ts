@@ -212,6 +212,7 @@ export interface Resource {
   category: ResourceCategory;
   description: string | null;
   url: string | null;
+  downloadUrl?: string | null;
   is_published: boolean;
   sort_order: number;
   created_at: string;

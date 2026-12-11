@@ -42,16 +42,27 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "That guidance version is not available for this course." }, { status: 409 });
   }
 
-  const { data: entitlement, error: entitlementError } = await admin
+  const { data: activeEntitlement, error: entitlementError } = await admin
     .from("course_entitlements")
     .select("id")
     .eq("user_id", user.id)
-    .eq("course_version_id", targetVersion.id)
     .eq("active", true)
     .limit(1)
     .maybeSingle();
-  if (entitlementError || !entitlement) {
-    return NextResponse.json({ error: "Your purchase does not include this guidance version yet." }, { status: 403 });
+  if (entitlementError) {
+    return NextResponse.json({ error: "Unable to verify your course access." }, { status: 500 });
+  }
+  if (activeEntitlement) {
+    const { data: matchingEntitlement, error: matchingError } = await admin
+      .from("course_entitlements")
+      .select("id")
+      .eq("user_id", user.id)
+      .eq("course_version_id", targetVersion.id)
+      .eq("active", true)
+      .limit(1)
+      .maybeSingle();
+    if (matchingError) return NextResponse.json({ error: "Unable to verify your course access." }, { status: 500 });
+    if (!matchingEntitlement) return NextResponse.json({ error: "Your purchase does not include this guidance version yet." }, { status: 403 });
   }
 
   const { error: updateError } = await admin

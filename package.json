@@ -9,7 +9,7 @@
     "start": "next start --hostname 127.0.0.1 --port 3000",
     "lint": "node scripts/lint.cjs",
     "test:email-templates": "node scripts/test-transactional-email-templates.cjs",
-    "test:release": "node --test tests/audio-byte-range.test.mjs tests/image-signature.test.mjs tests/lesson-sequencing.test.mjs tests/mentor-ai-privacy.test.mjs tests/sequence-migrations.test.mjs"
+    "test:release": "node --test tests/audio-byte-range.test.mjs tests/image-signature.test.mjs tests/lesson-sequencing.test.mjs tests/mentor-ai-privacy.test.mjs tests/sequence-migrations.test.mjs tests/payfast.test.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.15",

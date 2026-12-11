@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/Card";
 type Payment = {
   id: string;
   user_id: string | null;
+  provider: "eft" | "payfast";
   product_code: string;
   amount_cents: number;
   payment_reference: string;
@@ -51,6 +52,7 @@ export function PaymentReviewClient() {
   }, []);
 
   async function review(payment: Payment, action: "approve" | "needs_resubmission" | "reject") {
+    if (payment.provider !== "eft") return;
     if (!payment.user_id) {
       setFeedback({ kind: "error", text: "This payment is retained for records only because the account was deleted." });
       return;
@@ -97,19 +99,22 @@ export function PaymentReviewClient() {
     }
   }
 
-  const ready = payments.filter((payment) => payment.status === "under_review");
-  const waiting = payments.filter((payment) => ["pending", "needs_resubmission"].includes(payment.status));
+  const ready = payments.filter((payment) => payment.provider === "eft" && payment.status === "under_review");
+  const waiting = payments.filter((payment) => payment.provider === "eft" && ["pending", "needs_resubmission"].includes(payment.status));
+  const payfastPending = payments.filter((payment) => payment.provider === "payfast" && payment.status === "pending");
   const history = payments.filter((payment) => ["approved", "rejected", "cancelled"].includes(payment.status));
 
   return <div className="space-y-8">
-    <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">Finance</p><h1 className="mt-2 text-4xl font-semibold tracking-tight text-forest">EFT payment review</h1><p className="mt-3 text-muted">Only requests with submitted proof can be approved, rejected, or returned.</p></div>
+    <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">Finance</p><h1 className="mt-2 text-4xl font-semibold tracking-tight text-forest">Payments</h1><p className="mt-3 text-muted">Review EFT proofs here. PayFast payments confirm automatically.</p></div>
     {feedback && <div role={feedback.kind === "error" ? "alert" : "status"} aria-live="polite" className={`flex items-start gap-3 rounded-2xl border p-4 text-sm font-medium ${feedback.kind === "error" ? "border-red-200 bg-red-50 text-red-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>{feedback.kind === "error" ? <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" /> : <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />}<span>{feedback.text}</span></div>}
 
     <section className="space-y-4" aria-labelledby="ready-title"><div className="flex items-center justify-between gap-4"><div><h2 id="ready-title" className="text-2xl font-semibold text-forest">Ready for review</h2><p className="mt-1 text-sm text-muted">Proof uploaded and submitted by the member.</p></div><span className="rounded-full bg-gold/20 px-3 py-1 text-xs font-semibold text-forest">{ready.length}</span></div>{loading ? <Card padding="lg"><p className="text-sm text-muted">Loading EFT requests…</p></Card> : ready.length ? ready.map((payment) => <PaymentCard key={payment.id} payment={payment} busy={busy} onReview={review} />) : <Card padding="lg"><p className="text-sm text-muted">No EFT proofs are waiting for review.</p></Card>}</section>
 
     {waiting.length > 0 && <section className="space-y-4" aria-labelledby="waiting-title"><div><h2 id="waiting-title" className="text-2xl font-semibold text-forest">Waiting for member</h2><p className="mt-1 text-sm text-muted">These requests cannot be reviewed until a new proof is submitted.</p></div>{waiting.map((payment) => <Card key={payment.id} padding="lg"><PaymentSummary payment={payment} /><div className="mt-5 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><Clock3 className="mt-0.5 h-5 w-5 shrink-0" /><div><strong>{payment.status === "needs_resubmission" ? "New proof requested" : "Proof not submitted"}</strong><p className="mt-1">{payment.status === "needs_resubmission" ? payment.admin_note : "The member has created a reference but has not submitted proof. No admin action is available."}</p></div></div></Card>)}</section>}
 
-    {history.length > 0 && <section className="space-y-4" aria-labelledby="history-title"><div><h2 id="history-title" className="text-2xl font-semibold text-forest">Decision history</h2><p className="mt-1 text-sm text-muted">Completed, rejected, and cancelled EFT requests.</p></div>{history.map((payment) => <Card key={payment.id} padding="lg"><PaymentSummary payment={payment} />{payment.admin_note && <p className="mt-4 rounded-xl bg-stone-50 p-3 text-sm text-muted"><strong className="text-forest">Reviewer note:</strong> {payment.admin_note}</p>}</Card>)}</section>}
+    {payfastPending.length > 0 && <section className="space-y-4" aria-labelledby="payfast-title"><h2 id="payfast-title" className="text-2xl font-semibold text-forest">Awaiting PayFast</h2>{payfastPending.map((payment) => <Card key={payment.id} padding="lg"><PaymentSummary payment={payment} /><p className="mt-4 text-sm text-muted">Access unlocks only after PayFast confirms the transaction. No manual approval is available.</p></Card>)}</section>}
+
+    {history.length > 0 && <section className="space-y-4" aria-labelledby="history-title"><div><h2 id="history-title" className="text-2xl font-semibold text-forest">Payment history</h2><p className="mt-1 text-sm text-muted">Completed, rejected, and cancelled requests.</p></div>{history.map((payment) => <Card key={payment.id} padding="lg"><PaymentSummary payment={payment} />{payment.admin_note && <p className="mt-4 rounded-xl bg-stone-50 p-3 text-sm text-muted"><strong className="text-forest">Note:</strong> {payment.admin_note}</p>}</Card>)}</section>}
   </div>;
 }
 
@@ -118,5 +123,5 @@ function PaymentCard({ payment, busy, onReview }: { payment: Payment; busy: stri
 }
 
 function PaymentSummary({ payment }: { payment: Payment }) {
-  return <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xl font-semibold text-forest">{productLabel(payment.product_code)} · R{(payment.amount_cents / 100).toFixed(2)}</p><p className="mt-2 text-sm text-muted">User: {payment.user_id ?? "Deleted account"}</p><p className="text-sm text-muted">Reference: <strong>{payment.payment_reference}</strong></p><p className="text-sm text-muted">Submitted: {payment.submitted_at ? new Date(payment.submitted_at).toLocaleString("en-ZA") : "Not submitted"}</p></div><span className={`rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide ${payment.status === "approved" ? "bg-emerald-100 text-emerald-800" : payment.status === "rejected" ? "bg-red-100 text-red-800" : "bg-gold/20 text-forest"}`}>{statusLabel(payment.status)}</span></div>;
+  return <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xl font-semibold text-forest">{productLabel(payment.product_code)} · R{(payment.amount_cents / 100).toFixed(2)} · {payment.provider === "payfast" ? "PayFast" : "EFT"}</p><p className="mt-2 text-sm text-muted">User: {payment.user_id ?? "Deleted account"}</p><p className="text-sm text-muted">Reference: <strong>{payment.payment_reference}</strong></p><p className="text-sm text-muted">Submitted: {payment.submitted_at ? new Date(payment.submitted_at).toLocaleString("en-ZA") : "Not submitted"}</p></div><span className={`rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide ${payment.status === "approved" ? "bg-emerald-100 text-emerald-800" : payment.status === "rejected" ? "bg-red-100 text-red-800" : "bg-gold/20 text-forest"}`}>{statusLabel(payment.status)}</span></div>;
 }

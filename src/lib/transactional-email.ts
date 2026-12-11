@@ -14,6 +14,7 @@ export const EMAIL_TEMPLATES = {
   paymentRequestCreated: { file: "mymentor-payment-request-created.html", subject: "Your EFT reference and next steps" },
   paymentProofReceived: { file: "mymentor-payment-proof-received.html", subject: "Your EFT proof is awaiting review" },
   paymentApproved: { file: "mymentor-payment-approved.html", subject: "Your EFT is approved; course access is active" },
+  paymentPayfastApproved: { file: "mymentor-payfast-approved.html", subject: "PayFast payment confirmed; course access is active" },
   paymentNeedsResubmission: { file: "mymentor-payment-needs-resubmission.html", subject: "Action needed: submit new EFT proof" },
   paymentRejected: { file: "mymentor-payment-rejected.html", subject: "Your EFT request was not approved" },
   paymentCancelled: { file: "mymentor-payment-cancelled.html", subject: "Your EFT request was cancelled" },

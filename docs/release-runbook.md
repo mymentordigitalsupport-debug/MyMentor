@@ -22,6 +22,8 @@ Restore the previous application deployment using the hosting provider. An appli
 
 `.env.example` lists application settings. The Supabase URL and anonymous key are public browser configuration; `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `CRON_SECRET`, `ELEVENLABS_API_KEY`, and `GROQ_API_KEY` are server-side secrets. Configure `NEXT_PUBLIC_SITE_URL` for the canonical host, `RESEND_FROM_EMAIL` and `ADMIN_NOTIFICATION_EMAIL` for email, and `GROQ_API_KEY` and `ELEVENLABS_VOICE_ID` where those integrations are enabled. Never commit real credentials.
 
+PayFast setup and sandbox acceptance steps are in [payfast-setup.md](payfast-setup.md). Its option remains unavailable until merchant credentials, passphrase, mode, and HTTPS callback origin are configured.
+
 ## Separate Supabase test project
 
 The ignored `.env.localtest` contains the test API URL, anonymous key, service-role key, and `SUPABASE_DB_URL`. The migration helper rejects any database URI that does not identify the approved test project. Use the session-pooler URI when the direct IPv6 host is unreachable.

@@ -7,6 +7,7 @@ import { getMemberResources } from "@/lib/resource-library";
 import { MemberResourceLibrary } from "@/components/resources/MemberResourceLibrary";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { redirect } from "next/navigation";
 
 export const metadata: Metadata = { title: "Resources" };
 export const dynamic = "force-dynamic";
@@ -15,6 +16,7 @@ export default async function ResourcesPage() {
   const textureId = "resources-board";
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
   const admin = createSupabaseAdminClient();
   const { data: fullEntitlement } = user && admin
     ? await admin.from("course_entitlements").select("id").eq("user_id", user.id).eq("access_level", "full_course").eq("active", true).limit(1).maybeSingle()

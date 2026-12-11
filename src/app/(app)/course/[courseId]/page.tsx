@@ -8,6 +8,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { PaperPin, PaperSurface } from "@/components/threads/ThreadPaper";
 import styles from "@/components/threads/ThreadsCommunity.module.css";
+import { hasPublishedCourseVersion } from "@/lib/published-course";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +52,7 @@ export default async function CoursePage({ params }: Props) {
     .from("courses")
     .select("id, title, description")
     .eq("id", courseId)
+    .eq("is_published", true)
     .single();
 
   if (!course) notFound();
@@ -64,6 +66,7 @@ export default async function CoursePage({ params }: Props) {
     .single();
 
   if (!courseVersion) notFound();
+  if (!await hasPublishedCourseVersion(supabase, courseVersion.id, courseId)) notFound();
 
   // Load Chapters
   const { data: chapters } = await supabase

@@ -54,6 +54,16 @@ export function DesktopSidebar() {
   const router = useRouter();
   const toast = useToast();
 
+  useEffect(() => {
+    if (pathname !== "/payments" || typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("notice") !== "complete-payment") return;
+    toast.warning("Complete payment", "Verify your payment to unlock your member pages.");
+    params.delete("notice");
+    const query = params.toString();
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
+  }, [pathname, toast]);
+
   const [menuOpen, setMenuOpen] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);

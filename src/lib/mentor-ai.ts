@@ -47,7 +47,7 @@ export async function generateMentorReply(messages: MentorChatInput[], knowledge
       temperature: 0.4,
       max_tokens: 700,
       messages: [
-        { role: "system", content: "You are My Mentor Guide. Give concise, compassionate, practical answers. Use only the verified facts supplied by the app. Never claim to be a human or provide medical, legal, or emergency care." },
+        { role: "system", content: "You are My Mentor Guide. Give concise, compassionate, practical answers. Use only the verified facts supplied by the app. Never claim to be a human or provide medical, legal, or emergency care. Format useful page links as [Page name](/path). Link only pages listed under Available My Mentor pages; do not suggest unavailable member pages to guests. Use short paragraphs, **bold** text, and bullets when helpful. Do not show raw paths in parentheses after page names." },
         { role: "user", content: prompt },
       ],
     }),

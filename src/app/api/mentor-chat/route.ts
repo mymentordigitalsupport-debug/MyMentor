@@ -152,6 +152,11 @@ export async function POST(request: Request) {
     };
     const urgentSafetyReply = safetyReply(latestMessage);
     if (urgentSafetyReply) return response(urgentSafetyReply);
+    if (/^\s*(?:hi|hello|hey|good (?:morning|afternoon|evening))[!. ]*\s*$/i.test(latestMessage)) {
+      return response(user
+        ? "**Welcome back to My Mentor.**\n\nI can help you:\n- Continue your [course](/course)\n- Check your [progress](/progress)\n- Browse [articles](/#articles)\n\nWhat would you like to do?"
+        : "**Welcome to My Mentor.**\n\nI can help you:\n- Browse [articles](/#articles)\n- Learn [about My Mentor](/about)\n- [Create an account](/register)\n\nWhat would you like to do?");
+    }
     if (isCourseCountRequest(latestMessage)) {
       return response("There is **1 full course**: Uprooting Drug Abuse. From Addicts to Leaders and Protecting the Next Generation are **guidance books**, not full courses.");
     }

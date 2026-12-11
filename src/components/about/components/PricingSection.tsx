@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Check, Download } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 
 const plans = [
   {
@@ -13,10 +13,10 @@ const plans = [
   },
   {
     price: 'R79',
-    label: 'Complete library',
-    title: 'All three books',
-    description: 'Download the complete My Mentor book collection and keep the guidance with you wherever you go.',
-    features: ['All three books', 'Full access to every book', 'Download and read at your pace'],
+    label: 'Complete journey',
+    title: 'Full course and three books',
+    description: 'Unlock the complete Uprooting Drug Abuse course and download its full PDF plus the two mini books.',
+    features: ['Every course chapter, lesson, and reflection', 'Full Uprooting Drug Abuse PDF', 'Two mini book PDFs'],
     href: '/register',
     featured: true,
   },
@@ -49,7 +49,7 @@ export function PricingSection() {
                 {plan.features.map((feature) => <li key={feature} className="flex items-center gap-3"><Check size={16} className={plan.featured ? 'text-[#8B6D2D]' : 'text-[#E2C374]'} aria-hidden="true" />{feature}</li>)}
               </ul>
               <a href={plan.href} className={`mt-8 inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition hover:-translate-y-0.5 ${plan.featured ? 'bg-[#1F1710] text-[#FAF0E3] hover:bg-[#3A2B1E]' : 'border border-[#E2C374]/60 text-[#FAF0E3] hover:bg-[#E2C374] hover:text-[#1F1710]'}`}>
-                <Download size={16} aria-hidden="true" /> Get started <ArrowRight size={16} aria-hidden="true" />
+                Get started <ArrowRight size={16} aria-hidden="true" />
               </a>
             </article>
           ))}

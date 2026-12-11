@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { type GuidancePath, ANONYMOUS_NAMES } from "@/types";
 import { randomAnonymousName } from "@/lib/utils";
+import { useMemberTheme } from "@/components/layout/MemberThemeProvider";
+import { Moon, Sun } from "lucide-react";
 import { CommunityTexture, PaperPin, PaperSurface } from "@/components/threads/ThreadPaper";
 import styles from "@/components/threads/ThreadsCommunity.module.css";
 
@@ -30,6 +32,7 @@ export function SettingsPanel({
 }: SettingsPanelProps) {
   const router = useRouter();
   const toast = useToast();
+  const { theme, setTheme } = useMemberTheme();
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
 
   const [name, setName] = useState(displayName);
@@ -211,6 +214,21 @@ export function SettingsPanel({
             >
               <p className="text-sm font-semibold text-forest">Christian</p>
               <p className="mt-1 text-xs leading-5 text-muted">Faith-based encouragement and scripture support.</p>
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-6" aria-labelledby="appearance-heading">
+          <p id="appearance-heading" className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">Appearance</p>
+          <p className="mt-2 text-sm leading-6 text-muted">Choose a light or dark look for your member pages. Saved on this device.</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2" role="group" aria-label="Member theme">
+            <button type="button" data-member-theme-option aria-pressed={theme === "light"} onClick={() => setTheme("light")}
+              className={`flex items-center gap-3 rounded-2xl border px-4 py-4 text-left transition ${theme === "light" ? "border-[#7a9272] bg-[#eef3ea] shadow-[0_12px_28px_-20px_rgba(31,42,36,0.55)]" : "border-[#eadfcf] bg-white hover:bg-[#f7f3eb]"}`}>
+              <Sun size={20} aria-hidden="true" /><span><strong className="block text-sm text-forest">White theme</strong><small className="mt-1 block text-xs text-muted">Soft paper and sage</small></span>
+            </button>
+            <button type="button" data-member-theme-option aria-pressed={theme === "dark"} onClick={() => setTheme("dark")}
+              className={`flex items-center gap-3 rounded-2xl border px-4 py-4 text-left transition ${theme === "dark" ? "border-[#7a9272] bg-[#eef3ea] shadow-[0_12px_28px_-20px_rgba(31,42,36,0.55)]" : "border-[#eadfcf] bg-white hover:bg-[#f7f3eb]"}`}>
+              <Moon size={20} aria-hidden="true" /><span><strong className="block text-sm text-forest">Dark theme</strong><small className="mt-1 block text-xs text-muted">Deep forest and soft text</small></span>
             </button>
           </div>
         </div>

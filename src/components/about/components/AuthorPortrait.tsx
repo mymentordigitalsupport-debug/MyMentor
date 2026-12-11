@@ -1,3 +1,4 @@
+import Image from "next/image";
 import React from 'react';
 import { motion } from 'framer-motion';
 import { MY_MENTOR_DATA } from '../data/landingData';
@@ -93,7 +94,7 @@ export const AuthorPortrait: React.FC = () => {
           transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
           className="relative z-10 flex flex-col items-center justify-end"
         >
-          <img
+          <Image width={1254} height={1254} sizes="(max-width: 640px) 340px, 560px"
             src="/about/Professional Portrait Cutout.png"
             alt="Craig Petersen — Founder and Builder of My Mentor"
             className="-translate-y-[36px] h-[360px] w-auto max-w-[280px] object-contain object-bottom pointer-events-none select-none drop-shadow-xl [mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)] xs:h-[420px] xs:max-w-[340px] sm:h-[500px] sm:max-w-[420px] md:h-[560px] md:max-w-[460px]"

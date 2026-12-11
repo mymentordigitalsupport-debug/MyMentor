@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Compass, Search, UserRound } from "lucide-react";
@@ -17,7 +18,7 @@ type PublishedArticle = {
 export function ChatMessage({ message }: { message: ChatMessageData }) {
   const member = message.role === "member";
   if (message.role === "guide" && message.animate) return <AnimatedGuideMessage message={message} />;
-  return <div className={`flex gap-2.5 ${member ? "justify-end" : "justify-start"}`}><span className={`mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full ${member ? "order-2 bg-[#e4d2a4] text-[#483a20]" : "overflow-hidden bg-[#25412f]"}`}>{member ? <UserRound className="h-3.5 w-3.5" /> : <img src="/assets/ai-avatar.png" alt="My Mentor Guide" className="h-full w-full object-contain" />}</span><div className={`max-w-[82%] ${member ? "order-1" : ""}`}><div className={`rounded-2xl px-3.5 py-3 text-sm leading-6 shadow-[0_8px_18px_-16px_rgba(24,42,30,.4)] ${member ? "rounded-tr-md bg-[#31563d] text-[#fffdf8]" : "rounded-tl-md border border-[#dde4d8] bg-white text-[#2b3d31]"}`}><RichChatText value={message.text} />{message.preview ? <p className="mt-2 border-t border-[#d8e1d2] pt-2 text-[11px] font-semibold uppercase tracking-[.12em] text-[#687e6c]">Preview only · AI not connected</p> : null}</div>{message.articleFinder ? <ArticleFinder /> : null}{message.card ? <NavigationCard card={message.card} /> : null}<p className={`mt-1 px-1 text-[10px] text-[#879087] ${member ? "text-right" : ""}`}>{message.time}</p></div></div>;
+  return <div className={`flex gap-2.5 ${member ? "justify-end" : "justify-start"}`}><span className={`mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full ${member ? "order-2 bg-[#e4d2a4] text-[#483a20]" : "overflow-hidden bg-[#25412f]"}`}>{member ? <UserRound className="h-3.5 w-3.5" /> : <Image width={28} height={28} src="/assets/ai-avatar.png" alt="My Mentor Guide" className="h-full w-full object-contain" />}</span><div className={`max-w-[82%] ${member ? "order-1" : ""}`}><div className={`rounded-2xl px-3.5 py-3 text-sm leading-6 shadow-[0_8px_18px_-16px_rgba(24,42,30,.4)] ${member ? "rounded-tr-md bg-[#31563d] text-[#fffdf8]" : "rounded-tl-md border border-[#dde4d8] bg-white text-[#2b3d31]"}`}><RichChatText value={message.text} />{message.preview ? <p className="mt-2 border-t border-[#d8e1d2] pt-2 text-[11px] font-semibold uppercase tracking-[.12em] text-[#687e6c]">Preview only · AI not connected</p> : null}</div>{message.articleFinder ? <ArticleFinder /> : null}{message.card ? <NavigationCard card={message.card} /> : null}<p className={`mt-1 px-1 text-[10px] text-[#879087] ${member ? "text-right" : ""}`}>{message.time}</p></div></div>;
 }
 
 function AnimatedGuideMessage({ message }: { message: ChatMessageData }) {
@@ -37,7 +38,7 @@ function AnimatedGuideMessage({ message }: { message: ChatMessageData }) {
     return () => window.clearInterval(timer);
   }, [message.text]);
 
-  return <div className="flex gap-2.5"><span className="mt-1 h-7 w-7 shrink-0 overflow-hidden rounded-full bg-[#25412f]"><img src="/assets/ai-avatar.png" alt="My Mentor Guide" className="h-full w-full object-contain" /></span><div className="max-w-[82%]"><div className="rounded-2xl rounded-tl-md border border-[#dde4d8] bg-white px-3.5 py-3 text-sm leading-6 text-[#2b3d31] shadow-[0_8px_18px_-16px_rgba(24,42,30,.4)]"><RichChatText value={displayed} />{displayed.length < message.text.length ? <span className="ml-0.5 inline-block h-4 w-px animate-pulse bg-current align-[-2px]" aria-hidden="true" /> : null}</div>{complete && message.card ? <NavigationCard card={message.card} /> : null}<p className="mt-1 px-1 text-[10px] text-[#879087]">{message.time}</p></div></div>;
+  return <div className="flex gap-2.5"><span className="mt-1 h-7 w-7 shrink-0 overflow-hidden rounded-full bg-[#25412f]"><Image width={28} height={28} src="/assets/ai-avatar.png" alt="My Mentor Guide" className="h-full w-full object-contain" /></span><div className="max-w-[82%]"><div className="rounded-2xl rounded-tl-md border border-[#dde4d8] bg-white px-3.5 py-3 text-sm leading-6 text-[#2b3d31] shadow-[0_8px_18px_-16px_rgba(24,42,30,.4)]"><RichChatText value={displayed} />{displayed.length < message.text.length ? <span className="ml-0.5 inline-block h-4 w-px animate-pulse bg-current align-[-2px]" aria-hidden="true" /> : null}</div>{complete && message.card ? <NavigationCard card={message.card} /> : null}<p className="mt-1 px-1 text-[10px] text-[#879087]">{message.time}</p></div></div>;
 }
 
 function ArticleFinder() {

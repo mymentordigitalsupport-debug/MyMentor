@@ -93,7 +93,7 @@ export function LoginForm({ mode = "user", nextPath }: LoginFormProps) {
         toast.success("Welcome back", "Your author workspace is ready.");
         router.replace(destination?.startsWith("/author") ? destination : "/author");
       } else if (!hasPaidAccess) {
-        toast.success("Payment required", "Complete EFT payment review to unlock your journey.");
+        toast.success("Payment required", "Complete payment to unlock your journey.");
         router.replace("/payments");
       } else if (!onboardingCompleted) {
         toast.success("Welcome Back!", "You've successfully signed in.");
