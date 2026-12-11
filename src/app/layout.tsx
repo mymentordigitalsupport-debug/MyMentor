@@ -17,25 +17,48 @@ const siteStructuredData = JSON.stringify([
     "@type": "Organization",
     name: "My Mentor",
     url: PUBLIC_SITE_URL,
+    logo: `${PUBLIC_SITE_URL}/assets/images/favicon.png`,
     description:
       "A guided course of healing, reflection, recovery, and personal growth.",
+    "@id": `${PUBLIC_SITE_URL}/#organization`,
+    founder: { "@id": `${PUBLIC_SITE_URL}/about#craig-petersen` },
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: "customer support",
+      email: "mymentordigitalsupport@gmail.com",
+    },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "@id": `${PUBLIC_SITE_URL}/about#craig-petersen`,
+    name: "Craig Petersen",
+    url: `${PUBLIC_SITE_URL}/about#creator`,
+    jobTitle: "Founder of My Mentor",
+    description:
+      "Craig Petersen is the founder of My Mentor, a guided recovery, reflection, and personal growth platform.",
+    worksFor: { "@id": `${PUBLIC_SITE_URL}/#organization` },
   },
   {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: "My Mentor",
     url: PUBLIC_SITE_URL,
+    publisher: { "@id": `${PUBLIC_SITE_URL}/#organization` },
   },
 ]).replace(/</g, "\\u003c");
 
 export const metadata: Metadata = {
   metadataBase: new URL(PUBLIC_SITE_URL),
   title: {
-    default: "My Mentor",
+    default: "My Mentor | Craig Petersen's Guided Recovery Platform",
     template: "%s — My Mentor",
   },
   description:
-    "A guided course of healing, reflection, recovery, and personal growth. Walk through life's toughest seasons with mentor-led lessons and daily support.",
+    "My Mentor, founded by Craig Petersen, offers guided recovery, reflection, and personal growth through structured courses, books, and daily support.",
+  creator: "Craig Petersen",
+  publisher: "My Mentor",
+  authors: [{ name: "Craig Petersen", url: `${PUBLIC_SITE_URL}/about#creator` }],
   applicationName: "My Mentor",
   manifest: "/manifest.webmanifest",
   icons: {

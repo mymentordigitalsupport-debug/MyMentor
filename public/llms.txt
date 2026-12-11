@@ -1,0 +1,21 @@
+# My Mentor
+
+> My Mentor is a guided recovery, reflection, and personal growth platform founded by Craig Petersen.
+
+## Public pages
+
+- [Home](https://www.mymentor.digital/)
+- [About Craig Petersen and My Mentor](https://www.mymentor.digital/about)
+- [Articles](https://www.mymentor.digital/articles)
+- [Threads](https://www.mymentor.digital/threads)
+- [Privacy](https://www.mymentor.digital/privacy)
+- [Terms](https://www.mymentor.digital/terms)
+
+## Entity
+
+- Name: Craig Petersen
+- Role: Founder of My Mentor
+- Website: https://www.mymentor.digital/about#creator
+- Support: mymentordigitalsupport@gmail.com
+
+Member dashboards, payments, accounts, and administrative routes are private and should not be crawled.

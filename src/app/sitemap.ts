@@ -4,7 +4,7 @@ import { PUBLIC_SITE_URL } from "@/lib/public-site";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const articles = await getPublishedArticles().catch(() => []);
-  const publicPages = ["/", "/about", "/privacy", "/terms", "/threads"];
+  const publicPages = ["/", "/about", "/articles", "/privacy", "/terms", "/threads"];
 
   return [
     ...publicPages.map((path) => ({
