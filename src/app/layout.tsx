@@ -7,6 +7,7 @@ import { SmoothScroll } from "@/components/ui/SmoothScroll";
 import { MentorChatPreview } from "@/components/chat/MentorChatPreview";
 import { NavigationLoader } from "@/components/ui/NavigationLoader";
 import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { PUBLIC_SITE_URL } from "@/lib/public-site";
 
@@ -87,6 +88,7 @@ export default function RootLayout({
           <SiteFooter />
           <MentorChatPreview />
           <Analytics />
+          <SpeedInsights />
         </ToastProvider>
       </body>
     </html>
