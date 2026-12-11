@@ -28,14 +28,27 @@ export async function POST(request: Request) {
     .select("selected_course_id,active_course_version_id")
     .eq("user_id", user.id)
     .maybeSingle();
-  if (profileError || !profile?.selected_course_id) {
+  if (profileError || !profile) {
     return NextResponse.json({ error: "Your course could not be found." }, { status: 404 });
+  }
+
+  let courseId = profile.selected_course_id;
+  if (!courseId) {
+    const { data: defaultCourse, error: defaultCourseError } = await admin
+      .from("courses")
+      .select("id")
+      .eq("slug", "uprooting-drug-abuse")
+      .maybeSingle();
+    if (defaultCourseError || !defaultCourse) {
+      return NextResponse.json({ error: "Your course could not be found." }, { status: 404 });
+    }
+    courseId = defaultCourse.id;
   }
 
   const { data: targetVersion, error: versionError } = await admin
     .from("course_versions")
     .select("id")
-    .eq("course_id", profile.selected_course_id)
+    .eq("course_id", courseId)
     .eq("guidance_path", guidancePath)
     .maybeSingle();
   if (versionError || !targetVersion) {
@@ -68,6 +81,7 @@ export async function POST(request: Request) {
   const { error: updateError } = await admin
     .from("profiles")
     .update({
+      selected_course_id: courseId,
       preferred_guidance_path: guidancePath,
       active_course_version_id: targetVersion.id,
       updated_at: new Date().toISOString(),
