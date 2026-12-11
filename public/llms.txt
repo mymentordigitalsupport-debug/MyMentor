@@ -6,7 +6,7 @@
 
 - [Home](https://www.mymentor.digital/)
 - [About Craig Petersen and My Mentor](https://www.mymentor.digital/about)
-- [Articles](https://www.mymentor.digital/articles)
+- [Articles](https://www.mymentor.digital/#articles)
 - [Threads](https://www.mymentor.digital/threads)
 - [Privacy](https://www.mymentor.digital/privacy)
 - [Terms](https://www.mymentor.digital/terms)

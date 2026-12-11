@@ -10,7 +10,7 @@ Craig Petersen is the founder of My Mentor. His personal experience with substan
 
 - https://www.mymentor.digital/
 - https://www.mymentor.digital/about
-- https://www.mymentor.digital/articles
+- https://www.mymentor.digital/#articles
 - https://www.mymentor.digital/threads
 - https://www.mymentor.digital/privacy
 - https://www.mymentor.digital/terms
