@@ -37,10 +37,20 @@ export default async function OnboardingPage() {
   if (profile.onboarding_completed) redirect(entitlement ? "/today" : "/payments");
 
   const guidancePath = profile.preferred_guidance_path === "christian" ? "christian" : "religious";
+  let selectedCourseId = profile.selected_course_id;
+  if (!selectedCourseId) {
+    const { data: defaultCourse, error: defaultCourseError } = await admin
+      .from("courses")
+      .select("id")
+      .eq("slug", "uprooting-drug-abuse")
+      .maybeSingle();
+    if (defaultCourseError) throw defaultCourseError;
+    selectedCourseId = defaultCourse?.id ?? null;
+  }
   const versionQuery = admin.from("course_versions").select("id,course_id,title,guidance_path");
   const { data: version, error: versionError } = entitlement
     ? await versionQuery.eq("id", entitlement.course_version_id).maybeSingle()
-    : await versionQuery.eq("course_id", profile.selected_course_id ?? "").eq("guidance_path", guidancePath).eq("status", "published").maybeSingle();
+    : await versionQuery.eq("course_id", selectedCourseId ?? "").eq("guidance_path", guidancePath).eq("status", "published").maybeSingle();
   if (versionError || !version) throw versionError ?? new Error("Approved course version not found.");
 
   const { data: course, error: courseError } = await admin.from("courses").select("title").eq("id", version.course_id).single();
