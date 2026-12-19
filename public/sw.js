@@ -1,5 +1,5 @@
-const CACHE_NAME = "my-mentor-shell-v5";
-const CORE_ASSETS = ["/", "/manifest.webmanifest", "/assets/images/favicon.png"];
+const CACHE_NAME = "my-mentor-shell-v6";
+const CORE_ASSETS = ["/", "/manifest.webmanifest", "/assets/images/favicon.png", "/assets/icons/pwa-192.png", "/assets/icons/pwa-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

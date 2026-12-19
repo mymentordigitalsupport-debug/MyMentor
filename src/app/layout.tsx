@@ -63,7 +63,7 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   icons: {
     icon: "/assets/images/favicon.png",
-    apple: "/assets/images/favicon.png",
+    apple: "/assets/icons/pwa-192.png",
   },
   appleWebApp: {
     capable: true,
@@ -105,13 +105,14 @@ export default function RootLayout({
       <body suppressHydrationWarning>
         <ToastProvider>
           <SmoothScroll />
-          <PwaProvider />
-          <Suspense fallback={null}>
-            <NavigationLoader />
-          </Suspense>
-          {children}
-          <SiteFooter />
-          <MentorChatPreview />
+          <PwaProvider>
+            <Suspense fallback={null}>
+              <NavigationLoader />
+            </Suspense>
+            {children}
+            <SiteFooter />
+            <MentorChatPreview />
+          </PwaProvider>
           <Analytics />
           <SpeedInsights />
         </ToastProvider>

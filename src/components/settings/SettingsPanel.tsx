@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/Input";
 import { type GuidancePath, ANONYMOUS_NAMES } from "@/types";
 import { randomAnonymousName } from "@/lib/utils";
 import { useMemberTheme } from "@/components/layout/MemberThemeProvider";
-import { Moon, Sun } from "lucide-react";
+import { Download, Moon, Sun } from "lucide-react";
+import { usePwaInstall } from "@/components/pwa-provider";
 import { CommunityTexture, PaperPin, PaperSurface } from "@/components/threads/ThreadPaper";
 import styles from "@/components/threads/ThreadsCommunity.module.css";
 
@@ -33,6 +34,7 @@ export function SettingsPanel({
   const router = useRouter();
   const toast = useToast();
   const { theme, setTheme } = useMemberTheme();
+  const { available, openGuide } = usePwaInstall();
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
 
   const [name, setName] = useState(displayName);
@@ -232,6 +234,10 @@ export function SettingsPanel({
             </button>
           </div>
         </div>
+
+        {available && <div className="mt-6 border-t border-mist pt-5">
+          <Button variant="outline" onClick={openGuide} aria-haspopup="dialog"><Download size={18} aria-hidden="true" /> Install My Mentor</Button>
+        </div>}
 
         <div className="mt-6 flex flex-wrap gap-3">
           <Button loading={saving} onClick={handleSaveProfile}>
