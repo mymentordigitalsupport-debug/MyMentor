@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Download } from "lucide-react";
+import { usePwaInstall } from "@/components/pwa-provider";
 
 const heroHeadlines = [
   ["We Transform", "Together"],
@@ -22,6 +23,7 @@ const pathways = [
 
 export function HeroSection() {
   const [headlineIndex, setHeadlineIndex] = useState(0);
+  const { available, openGuide } = usePwaInstall();
 
   useEffect(() => {
     const interval = window.setInterval(() => {
@@ -54,6 +56,7 @@ export function HeroSection() {
               <h1 className="font-serif text-[clamp(2.5rem,12vw,3rem)] font-light leading-[0.98] tracking-[-0.055em] text-stone-100 sm:text-6xl lg:text-[5rem]" aria-live="polite"><span key={headlineIndex} className="block animate-[pulse_420ms_ease-out]">{headline}<span className="block italic text-[#95a681]">{emphasis}</span></span></h1>
               <p className="mt-6 max-w-lg text-sm font-light leading-7 text-stone-200/90 sm:text-base sm:leading-8">Breaking free from drug abuse and addiction through structured learning, deep personal healing, restored relationships, and purposeful living — one lesson, one choice, one day at a time.</p>
               <Link href="/about#books" className="landing-user-profile landing-user-profile--hero group mt-8 tracking-[0.12em]"><span className="landing-user-profile-inner"><span className="h-2.5 w-2.5 rounded-full bg-[#b8d088] shadow-[0_0_14px_#b8d088]" /><span>START YOUR JOURNEY</span><ArrowRight className="transition-transform group-hover:translate-x-1" /></span></Link>
+              {available && <button type="button" onClick={openGuide} aria-haspopup="dialog" className="mt-3 flex min-h-11 items-center gap-2 rounded-xl px-1 text-sm font-medium text-stone-100 transition hover:text-[#b8d088] focus-visible:outline-2 focus-visible:outline-[#b8d088]"><Download size={17} aria-hidden="true" /> Install My Mentor</button>}
             </div>
           </div>
         </div>

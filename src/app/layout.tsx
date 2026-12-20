@@ -6,8 +6,7 @@ import { ToastProvider } from "@/components/ui/ToastProvider";
 import { SmoothScroll } from "@/components/ui/SmoothScroll";
 import { MentorChatPreview } from "@/components/chat/MentorChatPreview";
 import { NavigationLoader } from "@/components/ui/NavigationLoader";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
+import { SiteTelemetry } from "@/components/layout/SiteTelemetry";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { PUBLIC_SITE_URL } from "@/lib/public-site";
 
@@ -63,7 +62,7 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   icons: {
     icon: "/assets/images/favicon.png",
-    apple: "/assets/images/favicon.png",
+    apple: "/assets/icons/pwa-192.png",
   },
   appleWebApp: {
     capable: true,
@@ -105,15 +104,15 @@ export default function RootLayout({
       <body suppressHydrationWarning>
         <ToastProvider>
           <SmoothScroll />
-          <PwaProvider />
-          <Suspense fallback={null}>
-            <NavigationLoader />
-          </Suspense>
-          {children}
-          <SiteFooter />
-          <MentorChatPreview />
-          <Analytics />
-          <SpeedInsights />
+          <PwaProvider>
+            <Suspense fallback={null}>
+              <NavigationLoader />
+            </Suspense>
+            {children}
+            <SiteFooter />
+            <MentorChatPreview />
+          </PwaProvider>
+          <SiteTelemetry />
         </ToastProvider>
       </body>
     </html>

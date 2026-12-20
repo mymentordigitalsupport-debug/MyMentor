@@ -131,7 +131,7 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  if (user && AUTH_ROUTES.some((route) => pathname.startsWith(route))) {
+  if (user && pathname !== "/register/invitation" && AUTH_ROUTES.some((route) => pathname.startsWith(route))) {
     if (nextParam.startsWith("/admin") && role === "admin") return redirectForRequest(request, "/admin");
     if (nextParam.startsWith("/author") && role === "author") return redirectForRequest(request, "/author");
     if (role === "admin") return redirectForRequest(request, "/admin");

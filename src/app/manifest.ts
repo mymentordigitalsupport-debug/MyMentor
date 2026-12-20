@@ -12,8 +12,14 @@ export default function manifest(): MetadataRoute.Manifest {
     orientation: "portrait",
     icons: [
       {
-        src: "/assets/images/favicon.png",
-        sizes: "503x617",
+        src: "/assets/icons/pwa-192.png",
+        sizes: "192x192",
+        type: "image/png",
+        purpose: "any"
+      },
+      {
+        src: "/assets/icons/pwa-512.png",
+        sizes: "512x512",
         type: "image/png",
         purpose: "any"
       }
