@@ -6,8 +6,7 @@ import { ToastProvider } from "@/components/ui/ToastProvider";
 import { SmoothScroll } from "@/components/ui/SmoothScroll";
 import { MentorChatPreview } from "@/components/chat/MentorChatPreview";
 import { NavigationLoader } from "@/components/ui/NavigationLoader";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
+import { SiteTelemetry } from "@/components/layout/SiteTelemetry";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { PUBLIC_SITE_URL } from "@/lib/public-site";
 
@@ -113,8 +112,7 @@ export default function RootLayout({
             <SiteFooter />
             <MentorChatPreview />
           </PwaProvider>
-          <Analytics />
-          <SpeedInsights />
+          <SiteTelemetry />
         </ToastProvider>
       </body>
     </html>

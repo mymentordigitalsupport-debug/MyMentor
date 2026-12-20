@@ -64,8 +64,15 @@ export default async function OnboardingPage() {
     accessLevel: (entitlement?.access_level as OnboardingJourney["accessLevel"]) ?? null,
     hasPaidAccess: Boolean(entitlement),
   };
+  let displayName = profile.username || profile.display_name;
+  if (!displayName) {
+    const { data: invitation, error } = await admin.from("course_invitations")
+      .select("redeemed_by").eq("redeemed_by", user.id).limit(1).maybeSingle();
+    if (error) throw error;
+    displayName = invitation ? "" : user.email?.split("@")[0] || "";
+  }
   const initialProfile: OnboardingProfile = {
-    displayName: profile.username || profile.display_name || user.email?.split("@")[0] || "",
+    displayName,
     anonymousName: profile.anonymous_name,
     isAnonymous: Boolean(profile.is_anonymous),
     goal: profile.personal_goal ?? "",

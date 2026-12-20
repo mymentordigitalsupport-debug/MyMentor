@@ -10,7 +10,7 @@ import { PasswordInput } from "@/components/ui/PasswordInput";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ANONYMOUS_NAMES } from "@/types";
 import { randomAnonymousName } from "@/lib/utils";
-import { DEFAULT_COURSE_TITLE } from "@/lib/course-library";
+import { COURSE_LIBRARY, DEFAULT_COURSE_TITLE } from "@/lib/course-library";
 
 type BookOption = {
   title: string;
@@ -20,6 +20,7 @@ type BookOption = {
   isAvailable: boolean;
 };
 type AccountField = "email" | "password" | "confirmPassword";
+const INVITED_BOOK: BookOption = { ...COURSE_LIBRARY[0], courseId: null };
 
 const STEPS = ["Your account", "Your journey", "Ready to grow"];
 const STEP_TITLES = ["First, a little about you", "Find your starting point", "Make yourself at home"];
@@ -29,10 +30,10 @@ const STEP_DESCRIPTIONS = [
   "A quick check, and your next chapter can begin.",
 ];
 
-export function RegisterForm() {
+export function RegisterForm({ invitationToken }: { invitationToken?: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const isAnonymousMode = searchParams.get("mode") === "anonymous";
+  const isAnonymousMode = !invitationToken && searchParams.get("mode") === "anonymous";
   const toast = useToast();
   const [step, setStep] = useState(0);
   const stepHeading = useRef<HTMLHeadingElement>(null);
@@ -45,7 +46,7 @@ export function RegisterForm() {
   const [showPopiaDetails, setShowPopiaDetails] = useState(false);
   const [books, setBooks] = useState<BookOption[]>([]);
   const [selectedBookTitle, setSelectedBookTitle] = useState(DEFAULT_COURSE_TITLE);
-  const [loadingBooks, setLoadingBooks] = useState(true);
+  const [loadingBooks, setLoadingBooks] = useState(!invitationToken);
   const [booksError, setBooksError] = useState(false);
   const [booksAttempt, setBooksAttempt] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -65,6 +66,7 @@ export function RegisterForm() {
   }, [step]);
 
   useEffect(() => {
+    if (invitationToken) return;
     let isMounted = true;
     async function loadBooks() {
       setLoadingBooks(true);
@@ -84,9 +86,10 @@ export function RegisterForm() {
     }
     void loadBooks();
     return () => { isMounted = false; };
-  }, [booksAttempt]);
+  }, [booksAttempt, invitationToken]);
 
-  const selectedBook = books.find((book) => book.title === selectedBookTitle) ?? null;
+  const visibleBooks = invitationToken ? [INVITED_BOOK] : books;
+  const selectedBook = visibleBooks.find((book) => book.title === selectedBookTitle) ?? null;
 
   function clearFieldError(field: AccountField) {
     setFieldErrors((current) => ({ ...current, [field]: undefined }));
@@ -111,6 +114,13 @@ export function RegisterForm() {
     return true;
   }
 
+  async function finishRegistration() {
+    await fetch("/api/auth/member-welcome", { method: "POST" }).catch(() => undefined);
+    toast.success("Account Created!", "Your account has been created successfully. Welcome!");
+    router.push("/onboarding");
+    router.refresh();
+  }
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (loading) return;
@@ -132,6 +142,19 @@ export function RegisterForm() {
 
     setLoading(true);
     try {
+      if (invitationToken) {
+        const response = await fetch("/api/auth/course-invitation", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "register", token: invitationToken, email: email.trim(), password, privacyAccepted }),
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error);
+        if (payload.needsEmailConfirmation) setConfirmationEmail(email.trim());
+        else await finishRegistration();
+        return;
+      }
+
       const supabase = createSupabaseBrowserClient();
       let resolvedCourseId = selectedBook.courseId;
       if (!resolvedCourseId) {
@@ -180,10 +203,7 @@ export function RegisterForm() {
         selected_course_id: resolvedCourseId,
         username: isAnonymousMode ? null : baseUsername,
       }).eq("user_id", data.user.id);
-      await fetch("/api/auth/member-welcome", { method: "POST" }).catch(() => undefined);
-      toast.success("Account Created!", "Your account has been created successfully. Welcome!");
-      router.push("/onboarding");
-      router.refresh();
+      await finishRegistration();
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unable to create your account right now. Please try again.";
       setSubmitError(message);
@@ -224,7 +244,7 @@ export function RegisterForm() {
       <div className="signup-step-body" key={step}>
         <div className="signup-step-heading">
           <h2 ref={stepHeading} tabIndex={-1}>{STEP_TITLES[step]}</h2>
-          <p>{STEP_DESCRIPTIONS[step]}</p>
+          <p>{invitationToken && step === 1 ? "Your invitation includes the full course and both guidance paths." : STEP_DESCRIPTIONS[step]}</p>
         </div>
 
         {step === 0 && (
@@ -255,10 +275,10 @@ export function RegisterForm() {
                 {fieldErrors.confirmPassword && <p className="signup-field-error" id="register-confirmPassword-error" role="alert">{fieldErrors.confirmPassword}</p>}
               </div>
             </div>
-            <div className={`signup-privacy-mode${isAnonymousMode ? " is-active" : ""}`}>
+            {!invitationToken && <div className={`signup-privacy-mode${isAnonymousMode ? " is-active" : ""}`}>
               <ShieldCheck size={19} strokeWidth={1.6} aria-hidden="true" />
               <p>{isAnonymousMode ? "Your profile will use a private nickname." : "Prefer a little privacy?"} <Link href={isAnonymousMode ? "/register" : "/register?mode=anonymous"} scroll={false}>{isAnonymousMode ? "Use my name" : "Use a nickname"}</Link></p>
-            </div>
+            </div>}
           </>
         )}
 
@@ -269,13 +289,13 @@ export function RegisterForm() {
             ) : (
               <fieldset className="signup-books">
                 <legend className="sr-only">Choose your journey</legend>
-                {books.map((book) => {
+                {visibleBooks.map((book) => {
                   const selected = book.title === selectedBookTitle;
                   return (
                     <label key={book.title} className={`signup-book${selected ? " is-selected" : ""}${!book.isAvailable ? " is-coming-soon" : ""}`}>
                       <input type="radio" name="journey" value={book.title} checked={selected} disabled={!book.isAvailable} onChange={() => setSelectedBookTitle(book.title)} />
                       <Image src={book.image} alt="" width={51} height={67} className="signup-book-cover" />
-                      <span className="signup-book-copy"><span className="signup-book-status">{book.isAvailable ? "Available now" : "Coming soon"}</span><strong>{book.title}</strong><span className="signup-book-description">{book.description}</span></span>
+                      <span className="signup-book-copy"><span className="signup-book-status">{invitationToken ? "Full course included" : book.isAvailable ? "Available now" : "Coming soon"}</span><strong>{book.title}</strong><span className="signup-book-description">{book.description}</span></span>
                       <span className="signup-book-check" aria-hidden="true">{selected && <Check size={14} strokeWidth={2.5} />}</span>
                     </label>
                   );

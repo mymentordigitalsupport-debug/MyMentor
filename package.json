@@ -10,7 +10,10 @@
     "lint": "node scripts/lint.cjs",
     "test:seo": "node scripts/seo-check.mjs",
     "test:email-templates": "node scripts/test-transactional-email-templates.cjs",
-    "test:release": "node --test tests/audio-byte-range.test.mjs tests/image-signature.test.mjs tests/lesson-sequencing.test.mjs tests/mentor-ai-privacy.test.mjs tests/sequence-migrations.test.mjs tests/payfast.test.mjs"
+    "test:release": "node --test tests/audio-byte-range.test.mjs tests/image-signature.test.mjs tests/lesson-sequencing.test.mjs tests/mentor-ai-privacy.test.mjs tests/sequence-migrations.test.mjs tests/payfast.test.mjs tests/course-invitations.test.mjs",
+    "test:invitations": "node --test tests/course-invitations.test.mjs",
+    "invitations:generate": "node scripts/course-invitations.mjs generate",
+    "invitations:revoke": "node scripts/course-invitations.mjs revoke"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.15",
