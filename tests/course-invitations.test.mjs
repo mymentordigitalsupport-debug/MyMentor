@@ -89,6 +89,7 @@ test("registration endpoint verifies the Auth receipt and releases failed reserv
   const code = ts.transpileModule(route, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const token = createCourseInvitationToken();
   const calls = [];
+  let signedIn = false;
   let reservation = "ready";
   let signupMode = "failed";
   const admin = {
@@ -105,7 +106,7 @@ test("registration endpoint verifies the Auth receipt and releases failed reserv
     },
   };
   const supabase = { auth: {
-    async getUser() { return { data: { user: null } }; },
+    async getUser() { return { data: { user: signedIn ? { id: id(2) } : null } }; },
     async signUp({ email, options }) {
       calls.push("signUp");
       assert.equal(email, "recipient@example.test");
@@ -135,8 +136,14 @@ test("registration endpoint verifies the Auth receipt and releases failed reserv
   assert.deepEqual(calls.splice(0), []);
   const checked = await post({ action: "validate", token });
   assert.equal(checked.headers.get("cache-control"), "no-store");
-  assert.deepEqual(await checked.json(), { valid: true });
-  calls.length = 0;
+  assert.deepEqual(await checked.json(), { valid: true, signedIn: false });
+  signedIn = true;
+  assert.deepEqual(await (await post({ action: "validate", token })).json(), { valid: true, signedIn: true });
+  const blocked = await post(registration);
+  assert.equal(blocked.status, 409);
+  assert.match((await blocked.json()).error, /signed in/);
+  assert.deepEqual(calls.splice(0), ["course_invitation_is_open", "course_invitation_is_open"]);
+  signedIn = false;
 
   assert.equal((await post(registration)).status, 400);
   assert.deepEqual(calls.splice(0), ["prepare_course_invitation", "signUp", "release_course_invitation"]);

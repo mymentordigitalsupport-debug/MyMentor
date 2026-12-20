@@ -8,6 +8,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 const UNAVAILABLE = "This invitation is invalid, expired, revoked, used, or being registered. Reopen the original link to try again.";
 const TRY_AGAIN = "Registration is temporarily unavailable. Please try again.";
 const EXISTING_ACCOUNT = "This invitation is for new accounts. If you already registered, confirm your email or sign in.";
+const SIGNED_IN = "You’re signed in to MyMentor. Sign out before creating a new account with this invitation.";
 const headers = { "Cache-Control": "no-store" };
 
 function failure(error: string, status: number) {
@@ -31,13 +32,16 @@ export async function POST(request: Request) {
 
     const supabase = await createSupabaseServerClient();
     const { data: { user } } = await supabase.auth.getUser();
-    if (user) return failure(EXISTING_ACCOUNT, 409);
 
     if (action === "validate") {
       const { data, error } = await admin.rpc("course_invitation_is_open", { p_token_hash: tokenHash });
       if (error) return failure(TRY_AGAIN, 503);
-      return data === true ? NextResponse.json({ valid: true }, { headers }) : failure(UNAVAILABLE, 404);
+      return data === true
+        ? NextResponse.json({ valid: true, signedIn: Boolean(user) }, { headers })
+        : failure(UNAVAILABLE, 404);
     }
+
+    if (user) return failure(SIGNED_IN, 409);
 
     const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
     const password = typeof body?.password === "string" ? body.password : "";
